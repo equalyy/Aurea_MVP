@@ -1,0 +1,41 @@
+/* Phosphor Icons regular, subset. See fonts/Phosphor-MIT.txt. */
+@font-face {
+  font-family: Phosphor;
+  src: url("fonts/phosphor.woff") format("woff");
+  font-display: block;
+}
+
+.ph { font-family: Phosphor; font-style: normal; font-weight: normal; line-height: 1; }
+
+.ph-arrow-left::before { content: "\e058"; }
+.ph-arrow-right::before { content: "\e06c"; }
+.ph-arrow-up-right::before { content: "\e092"; }
+.ph-bell::before { content: "\e0ce"; }
+.ph-book-open::before { content: "\e0e6"; }
+.ph-calendar-blank::before { content: "\e10a"; }
+.ph-caret-left::before { content: "\e138"; }
+.ph-caret-right::before { content: "\e13a"; }
+.ph-chart-bar::before { content: "\e150"; }
+.ph-check::before { content: "\e182"; }
+.ph-check-circle::before { content: "\e184"; }
+.ph-clock::before { content: "\e19a"; }
+.ph-cloud::before { content: "\e1aa"; }
+.ph-database::before { content: "\e1de"; }
+.ph-film-strip::before { content: "\e792"; }
+.ph-flask::before { content: "\e79e"; }
+.ph-headphones::before { content: "\e2a6"; }
+.ph-info::before { content: "\e2ce"; }
+.ph-minus::before { content: "\e32a"; }
+.ph-pause::before { content: "\e39e"; }
+.ph-pen-nib::before { content: "\e3ac"; }
+.ph-pencil-simple::before { content: "\e3b4"; }
+.ph-play::before { content: "\e3d0"; }
+.ph-plus::before { content: "\e3d4"; }
+.ph-receipt::before { content: "\e3ec"; }
+.ph-squares-four::before { content: "\e464"; }
+.ph-stack::before { content: "\e466"; }
+.ph-stack-simple::before { content: "\e468"; }
+.ph-trash::before { content: "\e4a6"; }
+.ph-trend-up::before { content: "\e4ae"; }
+.ph-wallet::before { content: "\e68a"; }
+.ph-warning-circle::before { content: "\e4e2"; }

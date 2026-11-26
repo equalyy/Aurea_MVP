@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf, category_icon, demo_label, empty with context %}
+
+{% block actions %}
+  <a class="button button-primary" href="{{ url_for('tracker.new_subscription') }}">{{ icon('plus') }}<span>Добавить подписку</span></a>
+{% endblock %}
+
+{% block content %}
+  <nav class="tabs" aria-label="Фильтр подписок">
+    {% for value, label, count in (('all', 'Все', counts[0]), ('active', 'Активные', counts[1]), ('paused', 'На паузе', counts[2])) %}
+      <a href="{{ url_for('tracker.subscriptions', activity=value) }}" class="tab {{ 'tab-active' if filter_by == value }}"{% if filter_by == value %} aria-current="page"{% endif %}>{{ label }}<span class="tab-count">{{ count }}</span></a>
+    {% endfor %}
+  </nav>
+
+  {% if rows %}
+    <div class="subscription-grid">
+      {% for row in rows %}
+      <article class="panel subscription-card">
+        <div class="subscription-top">
+          {{ category_icon(row.category) }}
+          <span class="status status-{{ 'active' if row.active else 'paused' }}">
+            {{ icon('check-circle' if row.active else 'pause') }}{{ 'Активна' if row.active else 'На паузе' }}
+          </span>
+        </div>
+        <h2>{{ row.name }}</h2>
+        <div class="row-meta"><span>{{ row.category }}</span>{{ demo_label(row) }}</div>
+        <div class="subscription-price">
+          <strong>{{ row.amount_cents | money }}</strong>
+          <span>{{ 'в месяц' if row.period == 'month' else 'в год' }}</span>
+        </div>
+        <dl class="subscription-date">
+          <dt>Первое списание</dt><dd><time datetime="{{ row.first_charge_on }}">{{ row.first_charge_on | date_label(true) }}</time></dd>
+        </dl>
+        <div class="subscription-actions">
+          <a class="button button-neutral button-small" href="{{ url_for('tracker.change_subscription', identifier=row.id) }}" aria-label="Изменить подписку {{ row.name }}">
+            {{ icon('pencil-simple') }}<span>Изменить</span>
+          </a>
+          <form method="post" action="{{ url_for('tracker.change_activity', identifier=row.id) }}">
+            {{ csrf() }}
+            <button class="button button-quiet button-small" type="submit" name="activity" value="{{ 'pause' if row.active else 'resume' }}" aria-label="{{ 'Приостановить' if row.active else 'Возобновить' }} подписку {{ row.name }}">
+              {{ icon('pause' if row.active else 'play') }}<span>{{ 'Приостановить' if row.active else 'Возобновить' }}</span>
+            </button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <section class="panel standalone-empty">
+      {% if filter_by == 'paused' %}
+        {{ empty('pause', 'Подписок на паузе нет', 'Приостановленные подписки будут видны здесь.') }}
+      {% else %}
+        {% call empty('stack-simple', 'Пока нет ' ~ ('активных подписок' if filter_by == 'active' else 'подписок'), 'Добавьте подписку, чтобы увидеть её будущие платежи.') %}
+          <a class="button button-primary" href="{{ url_for('tracker.new_subscription') }}">{{ icon('plus') }}Добавить подписку</a>
+        {% endcall %}
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

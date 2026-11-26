@@ -1,0 +1,97 @@
+{% macro icon(name, extra='') -%}
+<span class="ph ph-{{ name }} {{ extra }}" aria-hidden="true"></span>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro category_icon(category) -%}
+{% set pictogram, tone = category_icons.get(category, ('stack-simple', 'amber')) %}
+<span class="service-icon tone-{{ tone }}">{{ icon(pictogram) }}</span>
+{%- endmacro %}
+
+{% macro demo_label(row) -%}
+{% if row.is_demo %}<span class="demo-label">Учебная запись</span>{% endif %}
+{%- endmacro %}
+
+{% macro empty(pictogram, heading, description) -%}
+<div class="empty-state">
+  <span class="empty-icon">{{ icon(pictogram) }}</span>
+  <h2>{{ heading }}</h2>
+  <p>{{ description }}</p>
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro field_error(field, errors) -%}
+{% if field in errors %}<span class="field-error" id="{{ field }}-error">{{ icon('warning-circle') }}{{ errors[field] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro calendar_fields(filters) -%}
+<input type="hidden" name="view" value="{{ filters.view }}">
+<input type="hidden" name="month" value="{{ filters.month.isoformat()[:7] }}">
+<input type="hidden" name="status" value="{{ filters.status }}">
+{%- endmacro %}
+
+{% macro month_picker(endpoint, month, status='') -%}
+{% set calendar_mode = endpoint == 'tracker.calendar' %}
+<div class="date-filters">
+  <nav class="month-stepper" aria-label="Переключение месяца">
+    {% if month.previous %}
+      <a class="icon-button" href="{{ url_for(endpoint, month=month.previous, view='month' if calendar_mode else none, status=status or none) }}" aria-label="Предыдущий месяц">{{ icon('caret-left') }}</a>
+    {% else %}
+      <span class="icon-button is-disabled">{{ icon('caret-left') }}</span>
+    {% endif %}
+    <span class="month-text">{{ month.label }}</span>
+    {% if month.next %}
+      <a class="icon-button" href="{{ url_for(endpoint, month=month.next, view='month' if calendar_mode else none, status=status or none) }}" aria-label="Следующий месяц">{{ icon('caret-right') }}</a>
+    {% else %}
+      <span class="icon-button is-disabled">{{ icon('caret-right') }}</span>
+    {% endif %}
+  </nav>
+  <form class="picker-form" method="get" action="{{ url_for(endpoint) }}">
+    {% if calendar_mode %}
+      <input type="hidden" name="view" value="month">
+      <label class="sr-only" for="payment-status">Статус платежа</label>
+      <select name="status" id="payment-status">
+        <option value="all">Все статусы</option>
+        {% for value, label in status_labels.items() %}
+          <option value="{{ value }}" {{ 'selected' if status == value }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    {% endif %}
+    <label class="sr-only" for="pick-month">Месяц</label>
+    <input type="month" name="month" id="pick-month" value="{{ month.current }}" required>
+    <button class="button button-neutral" type="submit">Показать</button>
+  </form>
+</div>
+{%- endmacro %}
+
+{% macro expense_chart(chart) -%}
+{% if chart.has_data %}
+  <figure class="chart" aria-label="Фактические расходы по месяцам в рублях">
+    <div class="chart-plot">
+      <div class="chart-grid" aria-hidden="true">
+        {% for tick in chart.ticks %}
+          <span class="chart-tick" style="--tick-position: {{ loop.index0 * 25 }}%">
+            <span>{{ tick }}</span>
+          </span>
+        {% endfor %}
+      </div>
+      <div class="chart-bars">
+        {% for bar in chart.bars %}
+          <a class="chart-column {{ 'chart-current' if bar.current }}" href="{{ bar.url }}"
+             aria-label="{{ bar.label }}: {{ bar.amount | money }}" style="--bar-height: {{ bar.height }}%">
+            <span class="chart-bar {{ 'chart-zero' if not bar.amount }}"></span>
+            <span class="chart-tooltip" aria-hidden="true">{{ bar.amount | money }}</span>
+            <span class="chart-month" aria-hidden="true">{{ bar.short }}</span>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  </figure>
+{% else %}
+  {{ empty('chart-bar', 'Пока нет расходов', 'График появится после первой отмеченной оплаты.') }}
+{% endif %}
+{%- endmacro %}

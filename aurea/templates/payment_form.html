@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf, category_icon, demo_label, calendar_fields with context %}
+
+{% block breadcrumb %}<a class="back-link" href="{{ back }}">{{ icon('arrow-left') }}Календарь</a>{% endblock %}
+
+{% block content %}
+  <form class="panel data-form narrow-form" method="post" novalidate>
+    {{ csrf() }}
+    {{ calendar_fields(filters) }}
+    <div class="payment-preview">
+      {{ category_icon(payment.category) }}
+      <div class="service-copy">
+        <strong>{{ payment.name }}</strong>
+        <span class="row-meta"><span>План: {{ payment.scheduled_on | date_label(true) }}</span>{{ demo_label(payment) }}</span>
+      </div>
+      <strong class="row-amount">{{ payment.amount_cents | money }}</strong>
+    </div>
+    <div class="field">
+      <label for="paid-on">Фактическая дата оплаты <span aria-hidden="true">*</span></label>
+      <input type="date" id="paid-on" name="paid_on" value="{{ value }}" max="{{ today.isoformat() }}" required aria-describedby="paid-hint{% if error %} paid-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>
+      {% if error %}<span id="paid-error" class="field-error">{{ icon('warning-circle') }}{{ error }}</span>{% endif %}
+      <small id="paid-hint">Платёж попадёт в расходы за месяц этой даты.</small>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="button button-primary">{{ icon('check') }}Отметить оплату</button>
+      <a class="button button-neutral" href="{{ back }}">Отмена</a>
+    </div>
+  </form>
+{% endblock %}

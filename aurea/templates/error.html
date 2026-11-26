@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, empty with context %}
+{% set title = heading %}
+
+{% block content %}
+  <section class="panel standalone-empty">
+    {% call empty('warning-circle', 'Ошибка ' ~ code, detail) %}
+      <a class="button button-neutral" href="{{ url_for('tracker.overview') }}">{{ icon('arrow-left') }}К обзору</a>
+    {% endcall %}
+  </section>
+{% endblock %}

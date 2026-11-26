@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf with context %}
+
+{% block breadcrumb %}
+  <a class="back-link" href="{{ url_for('tracker.subscriptions') }}">{{ icon('arrow-left') }}Подписки</a>
+{% endblock %}
+
+{% block content %}
+  <form class="panel data-form narrow-form" method="post">
+    {{ csrf() }}
+    <div class="delete-warning">
+      <span class="metric-icon tone-red">{{ icon('warning-circle') }}</span>
+      <div>
+        <h2>{{ subscription.name }}</h2>
+        <p>Подписка и все её платежи будут удалены. Из уже рассчитанных расходов также исчезнут связанные оплаты.</p>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button button-danger" type="submit" name="confirm" value="yes">{{ icon('trash') }}Удалить подписку</button>
+      <a class="button button-neutral" href="{{ url_for('tracker.change_subscription', identifier=subscription.id) }}">Отмена</a>
+    </div>
+  </form>
+{% endblock %}

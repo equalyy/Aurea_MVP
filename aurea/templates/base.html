@@ -1,0 +1,87 @@
+{% from "components.html" import icon with context %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141413">
+  <title>{{ title|default('Aurea') }} · Aurea</title>
+  <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/png">
+  <link rel="stylesheet" href="{{ url_for('static', filename='icons.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">К основному содержанию</a>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('tracker.overview') }}" aria-label="Aurea — обзор">
+        <span class="brand-mark">{{ icon('stack') }}</span>
+        <span class="brand-copy"><strong>AUREA</strong><small>Учёт подписок</small></span>
+      </a>
+      <nav class="navigation" aria-label="Основные разделы">
+        {% for key, label, pictogram in (
+          ('overview', 'Обзор', 'squares-four'),
+          ('subscriptions', 'Подписки', 'stack-simple'),
+          ('calendar', 'Календарь', 'calendar-blank'),
+          ('expenses', 'Расходы', 'chart-bar')
+        ) %}
+          <a class="nav-link{% if section == key %} nav-active{% endif %}" href="{{ url_for('tracker.' ~ key) }}"{% if section == key %} aria-current="page"{% endif %}>
+            {{ icon(pictogram) }}<span>{{ label }}</span>
+          </a>
+        {% endfor %}
+      </nav>
+      <div class="sidebar-footer">
+        <span class="storage-icon">{{ icon('database') }}</span>
+        <span>Локальное хранилище</span>
+      </div>
+    </aside>
+
+    <main class="workspace" id="main-content" tabindex="-1">
+      <div class="workspace-inner">
+        <header class="page-header">
+          <div class="page-heading">
+            {% block breadcrumb %}{% endblock %}
+            <h1>{{ heading|default(title) }}</h1>
+            {% block heading_detail %}{% endblock %}
+          </div>
+          <div class="header-actions">
+            {% if demo_present %}
+              <span class="dataset-label" title="Вымышленные учебные записи отмечены в списках">
+                {{ icon('flask') }}<span>Учебные данные</span>
+              </span>
+            {% endif %}
+            <details class="notice-menu">
+              <summary class="icon-button notice-trigger" aria-label="Уведомления">
+                {{ icon('bell') }}
+                {% if notices.overdue or notices.soon %}<span class="notice-dot"></span>{% endif %}
+              </summary>
+              <div class="notice-popover">
+                <h2>Уведомления</h2>
+                {% if notices.overdue %}
+                  <a href="{{ url_for('tracker.calendar', view='overdue') }}">
+                    {{ icon('warning-circle', 'text-danger') }}<span>Просроченные платежи</span><strong>{{ notices.overdue }}</strong>
+                  </a>
+                {% endif %}
+                {% if notices.soon %}
+                  <a href="{{ url_for('tracker.calendar', view='upcoming') }}">
+                    {{ icon('clock', 'text-gold') }}<span>Списания в ближайшие 7 дней</span><strong>{{ notices.soon }}</strong>
+                  </a>
+                {% endif %}
+                {% if not notices.overdue and not notices.soon %}<p>Новых уведомлений нет.</p>{% endif %}
+              </div>
+            </details>
+            {% block actions %}{% endblock %}
+          </div>
+        </header>
+
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+          <div class="flash flash-{{ category }}" role="status">{{ icon('check-circle' if category == 'success' else 'info') }}{{ message }}</div>
+        {% endfor %}
+
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>

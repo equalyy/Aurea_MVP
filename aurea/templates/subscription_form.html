@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf, field_error with context %}
+
+{% block breadcrumb %}
+  <a class="back-link" href="{{ url_for('tracker.subscriptions') }}">{{ icon('arrow-left') }}Подписки</a>
+{% endblock %}
+
+{% block content %}
+  <form class="panel data-form" method="post" novalidate>
+    {{ csrf() }}
+    <div class="form-grid">
+      <div class="field">
+        <label for="name">Название <span aria-hidden="true">*</span></label>
+        <input id="name" name="name" type="text" value="{{ values.name }}" placeholder="Например, Люмен Видео" required maxlength="80" {% if errors.name %}aria-invalid="true" aria-describedby="name-error"{% endif %}>
+        {{ field_error('name', errors) }}
+      </div>
+
+      <div class="field">
+        <label for="category">Категория <span aria-hidden="true">*</span></label>
+        <input id="category" name="category" type="text" value="{{ values.category }}" placeholder="Например, Музыка" list="categories" required maxlength="50" {% if errors.category %}aria-invalid="true" aria-describedby="category-error"{% endif %}>
+        <datalist id="categories">
+          {% for category in category_icons %}<option value="{{ category }}"></option>{% endfor %}
+        </datalist>
+        {{ field_error('category', errors) }}
+      </div>
+
+      <div class="field">
+        <label for="amount">Сумма платежа, ₽ <span aria-hidden="true">*</span></label>
+        <input id="amount" name="amount" type="text" value="{{ values.amount }}" placeholder="0,00" required inputmode="decimal" maxlength="12" {% if errors.amount %}aria-invalid="true" aria-describedby="amount-error"{% endif %}>
+        {{ field_error('amount', errors) }}
+      </div>
+
+      {% if not subscription %}
+        <div class="field">
+          <label for="period">Период <span aria-hidden="true">*</span></label>
+          <select name="period" id="period" required {% if errors.period %}aria-invalid="true" aria-describedby="period-error"{% endif %}>
+            <option value="" {{ 'selected' if values.period not in ('month', 'year') }} disabled>Выберите период</option>
+            <option value="month" {{ 'selected' if values.period == 'month' }}>Каждый месяц</option>
+            <option value="year" {{ 'selected' if values.period == 'year' }}>Каждый год</option>
+          </select>
+          {{ field_error('period', errors) }}
+        </div>
+
+        <div class="field">
+          <label for="first-charge">Первое списание <span aria-hidden="true">*</span></label>
+          <input id="first-charge" name="first_charge_on" type="date" value="{{ values.first_charge_on }}" required aria-describedby="first-help{% if errors.first_charge_on %} first_charge_on-error{% endif %}" {% if errors.first_charge_on %}aria-invalid="true"{% endif %}>
+          {{ field_error('first_charge_on', errors) }}
+          <small id="first-help">Плановые платежи сохранят привязку к этой дате.</small>
+        </div>
+
+        <div class="field checkbox-field">
+          <label><input type="checkbox" name="active" value="1" {{ 'checked' if values.active }}>Активная подписка</label>
+          <small>Плановые платежи создаются для активных подписок.</small>
+        </div>
+      {% else %}
+        <dl class="fixed-fields">
+          <div><dt>Период</dt><dd>{{ 'Каждый месяц' if subscription.period == 'month' else 'Каждый год' }}</dd></div>
+          <div><dt>Первое списание</dt><dd>{{ subscription.first_charge_on | date_label(true) }}</dd></div>
+        </dl>
+      {% endif %}
+    </div>
+
+    {% if subscription %}
+      <p class="form-note">{{ icon('info') }}Новая сумма применяется к ожидаемым платежам после сегодняшнего дня.</p>
+    {% endif %}
+
+    <div class="form-actions">
+      <button class="button button-primary" type="submit">{{ icon('check') }}{{ 'Сохранить изменения' if subscription else 'Добавить подписку' }}</button>
+      <a class="button button-neutral" href="{{ url_for('tracker.subscriptions') }}">Отмена</a>
+      {% if subscription %}
+        <a class="button button-danger-text delete-link" href="{{ url_for('tracker.delete_subscription', identifier=subscription.id) }}">{{ icon('trash') }}Удалить</a>
+      {% endif %}
+    </div>
+  </form>
+{% endblock %}

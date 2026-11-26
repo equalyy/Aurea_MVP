@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, csrf, category_icon, demo_label, empty, month_picker, calendar_fields with context %}
+
+{% block heading_detail %}<p class="page-description">Плановые списания, оплаты и пропуски.</p>{% endblock %}
+
+{% block content %}
+  <nav class="tabs" aria-label="Вид календаря">
+    {% for value, label in (('upcoming', 'Ближайшие'), ('overdue', 'Просроченные'), ('month', 'По месяцам')) %}
+      <a class="tab {{ 'tab-active' if filters.view == value }}" href="{{ url_for('tracker.calendar', view=value, month=month.current if value == 'month' else none) }}"{% if filters.view == value %} aria-current="page"{% endif %}>
+        {{ label }}{% if value == 'overdue' and notices.overdue %}<span class="tab-count tab-overdue">{{ notices.overdue }}</span>{% endif %}
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if filters.view == 'month' %}
+    {{ month_picker('tracker.calendar', month, filters.status) }}
+  {% elif filters.view == 'upcoming' %}
+    <p class="filter-note">{{ icon('calendar-blank') }}Ожидаемые списания на следующие 30 дней</p>
+  {% else %}
+    <p class="filter-note">{{ icon('warning-circle') }}Ожидаемые платежи с плановой датой до сегодняшнего дня</p>
+  {% endif %}
+
+  {% if groups %}
+    <div class="panel table-scroll" tabindex="0" role="region" aria-label="Таблица платежей">
+      <table class="records-table calendar-table">
+        <caption class="sr-only">Платежи по плановым датам</caption>
+        <thead><tr><th scope="col">Подписка</th><th scope="col">Сумма</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+        {% for scheduled, weekday, rows in groups %}
+        <tbody>
+          <tr class="date-row">
+            <th scope="rowgroup" colspan="4">
+              <time datetime="{{ scheduled }}">{{ scheduled | date_label(true) }}</time>
+              <span>{{ 'сегодня' if scheduled == today.isoformat() else weekday }}</span>
+            </th>
+          </tr>
+          {% for row in rows %}
+          {% set overdue = row.status == 'pending' and scheduled < today.isoformat() %}
+          <tr class="record-row">
+            <td>
+              <div class="table-service">
+                {{ category_icon(row.category) }}
+                <div class="service-copy"><strong>{{ row.name }}</strong><span class="row-meta"><span>{{ row.category }}</span>{{ demo_label(row) }}</span></div>
+              </div>
+            </td>
+            <td class="row-amount">{{ row.amount_cents | money }}</td>
+            <td>
+              <div class="payment-status">
+                <span class="status status-{{ 'overdue' if overdue else row.status }}">{{ icon('warning-circle' if overdue else status_icon[row.status]) }}{{ 'Просрочен' if overdue else status_labels[row.status] }}</span>
+                {% if row.paid_on %}
+                  <small>Оплачен <time datetime="{{ row.paid_on }}">{{ row.paid_on | date_label(true) }}</time></small>
+                {% endif %}
+              </div>
+            </td>
+            <td>
+              {% if row.status == 'pending' %}
+                <div class="payment-actions">
+                  <a class="button button-outline button-small" href="{{ url_for('tracker.pay', identifier=row.id, view=filters.view, month=month.current, status=filters.status) }}" aria-label="Отметить оплату: {{ row.name }}, {{ row.scheduled_on | date_label(true) }}">{{ icon('check') }}Отметить оплату</a>
+                  <form method="post" action="{{ url_for('tracker.skip', identifier=row.id) }}">
+                    {{ csrf() }}
+                    {{ calendar_fields(filters) }}
+                    <button class="button button-quiet button-small" type="submit" aria-label="Пропустить платёж: {{ row.name }}, {{ row.scheduled_on | date_label(true) }}">Пропустить</button>
+                  </form>
+                </div>
+              {% else %}
+                <span class="no-action" aria-hidden="true">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        {% endfor %}
+      </table>
+    </div>
+  {% else %}
+    <section class="panel standalone-empty">
+      {% if filters.view == 'overdue' %}
+        {{ empty('check-circle', 'Просроченных платежей нет', 'Здесь появятся ожидаемые платежи, срок которых уже прошёл.') }}
+      {% elif filters.view == 'month' %}
+        {{ empty('calendar-blank', 'Платежей не найдено', 'Выберите другой месяц или измените фильтр статуса.') }}
+      {% else %}
+        {{ empty('calendar-blank', 'Нет ближайших платежей', 'На следующие 30 дней нет ожидаемых списаний.') }}
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

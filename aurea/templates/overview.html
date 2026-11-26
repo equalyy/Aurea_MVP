@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% from 'components.html' import icon, category_icon, demo_label, empty, expense_chart with context %}
+
+{% block heading_detail %}
+  <p class="page-date">{{ icon('calendar-blank') }}<time datetime="{{ today.isoformat() }}">{{ date_heading }}</time></p>
+{% endblock %}
+
+{% block actions %}
+  <a class="button button-primary" href="{{ url_for('tracker.new_subscription') }}">{{ icon('plus') }}<span>Добавить подписку</span></a>
+{% endblock %}
+
+{% block content %}
+  <section class="balance-hero" aria-labelledby="balance-title">
+    <img class="hero-visual" src="{{ url_for('static', filename='images/ledger-coins.webp') }}" width="1680" height="560" alt="" fetchpriority="high">
+    <div class="balance-content">
+      <h2 id="balance-title">{{ icon('wallet') }}Месячная нагрузка</h2>
+      <p class="hero-amount">{{ normalized | money }}</p>
+      <p class="hero-caption">Месячные платежи + 1/12 годовых</p>
+    </div>
+  </section>
+
+  <section class="overview-metrics" aria-label="Сводка по подпискам и платежам">
+    <a class="metric panel" href="{{ url_for('tracker.subscriptions', activity='active') }}">
+      <span class="metric-icon tone-amber">{{ icon('stack-simple') }}</span>
+      <span class="metric-body">
+        <span class="metric-label">Активные подписки</span>
+        <strong class="metric-value">{{ active_count }}</strong>
+        <small>Всего подписок: {{ total_count }}</small>
+      </span>
+      {{ icon('arrow-up-right', 'metric-arrow') }}
+    </a>
+    <a class="metric panel" href="{{ url_for('tracker.expenses') }}">
+      <span class="metric-icon tone-amber">{{ icon('trend-up') }}</span>
+      <span class="metric-body">
+        <span class="metric-label">Фактические расходы</span>
+        <strong class="metric-value">{{ paid.amount | money }}</strong>
+        <small>С начала {{ month_name }}</small>
+      </span>
+      {{ icon('arrow-up-right', 'metric-arrow') }}
+    </a>
+    <a class="metric panel" href="{{ url_for('tracker.calendar', view='overdue') }}">
+      <span class="metric-icon {{ 'tone-red' if overdue.count else 'tone-green' }}">{{ icon('warning-circle' if overdue.count else 'check-circle') }}</span>
+      <span class="metric-body">
+        <span class="metric-label">Просроченные платежи</span>
+        <strong class="metric-value {{ 'text-danger' if overdue.count }}">{{ overdue.amount | money }}</strong>
+        <small>{{ overdue_label if overdue.count else 'Нет просроченных' }}</small>
+      </span>
+      {{ icon('arrow-up-right', 'metric-arrow') }}
+    </a>
+  </section>
+
+  <div class="overview-detail">
+    <section class="panel detail-panel" aria-labelledby="chart-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="chart-heading">Динамика расходов</h2>
+          <p>Фактические оплаты · последние 4 месяца</p>
+        </div>
+        <a class="text-link" href="{{ url_for('tracker.expenses') }}" aria-label="Открыть расходы">
+          <span>Расходы</span>{{ icon('arrow-right') }}
+        </a>
+      </div>
+      {{ expense_chart(chart) }}
+    </section>
+
+    <section class="panel detail-panel upcoming-panel" aria-labelledby="upcoming-heading">
+      <div class="panel-heading">
+        <div>
+          <h2 id="upcoming-heading">Ближайшие платежи</h2>
+          <p>Следующие 30 дней</p>
+        </div>
+        <a class="text-link" href="{{ url_for('tracker.calendar') }}" aria-label="Открыть календарь платежей">
+          <span>Календарь</span>{{ icon('arrow-right') }}
+        </a>
+      </div>
+      {% if upcoming %}
+        <ul class="upcoming-list">
+          {% for row in upcoming %}
+          <li>
+            <a class="upcoming-item" href="{{ url_for('tracker.pay', identifier=row.id) }}" aria-label="Отметить оплату: {{ row.name }}, {{ row.scheduled_on | date_label }}, {{ row.amount_cents | money }}">
+              {{ category_icon(row.category) }}
+              <span class="service-copy">
+                <strong>{{ row.name }}</strong>
+                <span class="row-meta">
+                  <time datetime="{{ row.scheduled_on }}">{{ 'Сегодня' if row.scheduled_on == today.isoformat() else row.scheduled_on | date_label }}</time>
+                  {{ demo_label(row) }}
+                </span>
+              </span>
+              <strong class="row-amount">{{ row.amount_cents | money }}</strong>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        {{ empty('calendar-blank', 'Списаний пока нет', 'В ближайшие 30 дней нет ожидаемых платежей.') }}
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}
