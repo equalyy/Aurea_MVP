@@ -1,6 +1,7 @@
 import calendar
 import re
 from datetime import date, datetime, timedelta
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from .db import transaction
@@ -149,23 +150,35 @@ def refresh_schedule(db, today):
             generate_schedule(db, subscription, horizon)
 
 
-def insert_subscription(db, details, today, is_demo=False):
+def store_subscription(db, details, transfer_key=None):
     result = db.execute(
         """
-        INSERT INTO subscriptions (name, category, amount_cents, period, first_charge_on, active, is_demo)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO subscriptions (
+            name, category, amount_cents, period, first_charge_on, active, is_demo, generated_through
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             details["name"], details["category"], details["amount_cents"], details["period"],
-            details["first_charge_on"], details["active"], is_demo,
+            details["first_charge_on"], details["active"], details.get("is_demo", False),
+            details.get("generated_through"),
         ),
     )
+    db.execute(
+        "INSERT INTO subscription_keys (subscription_id, transfer_key) VALUES (?, ?)",
+        (result.lastrowid, transfer_key or uuid4().hex),
+    )
+    return result.lastrowid
+
+
+def insert_subscription(db, details, today, is_demo=False):
+    identifier = store_subscription(db, {**details, "is_demo": is_demo})
     if details["active"]:
         subscription = db.execute(
-            "SELECT * FROM subscriptions WHERE id = ?", (result.lastrowid,)
+            "SELECT * FROM subscriptions WHERE id = ?", (identifier,)
         ).fetchone()
         generate_schedule(db, subscription, shift_months(today, 12))
-    return result.lastrowid
+    return identifier
 
 
 def edit_subscription(db, identifier, details, today):

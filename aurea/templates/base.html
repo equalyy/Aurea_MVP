@@ -20,13 +20,14 @@
         <span class="brand-copy"><strong>AUREA</strong><small>Учёт подписок</small></span>
       </a>
       <nav class="navigation" aria-label="Основные разделы">
-        {% for key, label, pictogram in (
-          ('overview', 'Обзор', 'squares-four'),
-          ('subscriptions', 'Подписки', 'stack-simple'),
-          ('calendar', 'Календарь', 'calendar-blank'),
-          ('expenses', 'Расходы', 'chart-bar')
+        {% for key, endpoint, label, pictogram in (
+          ('overview', 'tracker.overview', 'Обзор', 'squares-four'),
+          ('subscriptions', 'tracker.subscriptions', 'Подписки', 'stack-simple'),
+          ('calendar', 'tracker.calendar', 'Календарь', 'calendar-blank'),
+          ('expenses', 'tracker.expenses', 'Расходы', 'chart-bar'),
+          ('data', 'transfer.index', 'Данные', 'database')
         ) %}
-          <a class="nav-link{% if section == key %} nav-active{% endif %}" href="{{ url_for('tracker.' ~ key) }}"{% if section == key %} aria-current="page"{% endif %}>
+          <a class="nav-link{% if section == key %} nav-active{% endif %}" href="{{ url_for(endpoint) }}"{% if section == key %} aria-current="page"{% endif %}>
             {{ icon(pictogram) }}<span>{{ label }}</span>
           </a>
         {% endfor %}

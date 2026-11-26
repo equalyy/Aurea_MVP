@@ -27,3 +27,8 @@ CREATE INDEX IF NOT EXISTS payments_by_actual_date ON payments (paid_on) WHERE s
 CREATE TABLE IF NOT EXISTS app_state (
     key TEXT NOT NULL PRIMARY KEY
 );
+
+CREATE TABLE IF NOT EXISTS subscription_keys (
+    subscription_id INTEGER PRIMARY KEY REFERENCES subscriptions (id) ON DELETE CASCADE,
+    transfer_key TEXT NOT NULL UNIQUE
+);

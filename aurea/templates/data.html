@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% from 'components.html' import csrf, icon with context %}
+
+{% block heading_detail %}
+  <p class="page-description">Переносите подписки и историю платежей между компьютерами.</p>
+{% endblock %}
+
+{% block actions %}
+  {% if desktop_mode %}
+  <form method="post" action="{{ url_for('close_desktop') }}">
+    {{ csrf() }}
+    <button class="button button-neutral" type="submit">Закрыть Aurea</button>
+  </form>
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+  <div class="transfer-grid">
+    <section class="panel transfer-panel" aria-labelledby="import-heading">
+      <span class="metric-icon tone-amber">{{ icon('arrow-up-right') }}</span>
+      <h2 id="import-heading">Импорт</h2>
+      <p class="muted">Добавьте записи из файла CSV или JSON. Совпадающие записи пропускаются.</p>
+
+      <form class="transfer-form" method="post" action="{{ url_for('transfer.upload') }}" enctype="multipart/form-data">
+        {{ csrf() }}
+        <div class="field">
+          <label for="import-file">Файл данных</label>
+          <input type="file" id="import-file" name="file" accept=".csv,.json" required
+                 aria-describedby="file-help{% if errors %} import-errors{% endif %}"{% if errors %} aria-invalid="true"{% endif %}>
+          <small id="file-help">До 16 МБ · UTF-8</small>
+        </div>
+        {% if errors %}
+        <div class="transfer-errors" id="import-errors" role="alert">
+          <strong>Импорт не выполнен. Данные в базе сохранены.</strong>
+          <ul>
+            {% for message in errors[:20] %}<li>{{ message }}</li>{% endfor %}
+          </ul>
+          {% if errors|length > 20 %}<small>Ещё ошибок: {{ errors|length - 20 }}</small>{% endif %}
+        </div>
+        {% endif %}
+        <button class="button button-primary" type="submit">{{ icon('plus') }}Импортировать</button>
+      </form>
+    </section>
+
+    <section class="panel transfer-panel" aria-labelledby="export-heading">
+      <span class="metric-icon tone-amber">{{ icon('database') }}</span>
+      <h2 id="export-heading">Экспорт</h2>
+      <p class="muted">Скачайте выбранные подписки со всеми связанными платежами.</p>
+      <form class="transfer-form" method="get" action="{{ url_for('transfer.download') }}">
+        <div class="transfer-options">
+          <div class="field">
+            <label for="export-activity">Подписки</label>
+            <select name="activity" id="export-activity">
+              {% for value, label in activity_filters.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label for="export-format">Формат</label>
+            <select name="format" id="export-format">
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+          </div>
+        </div>
+        <button class="button button-outline" type="submit">{{ icon('arrow-right') }}Скачать файл</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="panel transfer-panel examples-panel" aria-labelledby="examples-heading">
+    <div>
+      <h2 id="examples-heading">{{ icon('flask') }}Примеры файлов</h2>
+      <p class="muted">Учебный набор из 8 вымышленных подписок с историей оплат. Выберите любой формат.</p>
+    </div>
+    <div class="example-actions">
+      <a class="button button-neutral" href="{{ url_for('transfer.example', name='demo.csv') }}">Учебный CSV</a>
+      <a class="button button-neutral" href="{{ url_for('transfer.example', name='demo.json') }}">Учебный JSON</a>
+      <a class="button button-neutral" href="{{ url_for('transfer.example', name='subscriptions-template.csv') }}">Шаблон CSV</a>
+    </div>
+  </section>
+{% endblock %}

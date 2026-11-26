@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "subscriptions": [
+    {
+      "key": "demo-lumen",
+      "name": "Люмен Видео",
+      "category": "Видео и кино",
+      "amount": "749.00",
+      "period": "month",
+      "first_charge_on": "2026-08-28",
+      "active": true,
+      "is_demo": true,
+      "generated_through": null
+    },
+    {
+      "key": "demo-pulse",
+      "name": "Пульс Аудио",
+      "category": "Музыка",
+      "amount": "399.00",
+      "period": "month",
+      "first_charge_on": "2026-09-01",
+      "active": true,
+      "is_demo": true,
+      "generated_through": null
+    },
+    {
+      "key": "demo-nova",
+      "name": "Нова Диск",
+      "category": "Облачные сервисы",
+      "amount": "299.00",
+      "period": "month",
+      "first_charge_on": "2026-09-04",
+      "active": true,
+      "is_demo": true,
+      "generated_through": null
+    },
+    {
+      "key": "demo-linia",
+      "name": "Линия Студия",
+      "category": "Дизайн",
+      "amount": "1290.00",
+      "period": "month",
+      "first_charge_on": "2026-09-24",
+      "active": true,
+      "is_demo": true,
+      "generated_through": null
+    },
+    {
+      "key": "demo-slovo",
+      "name": "Слово Плюс",
+      "category": "Образование",
+      "amount": "690.00",
+      "period": "month",
+      "first_charge_on": "2026-09-14",
+      "active": true,
+      "is_demo": true,
+      "generated_through": null
+    },
+    {
+      "key": "demo-modul",
+      "name": "Модуль Про",
+      "category": "Продуктивность",
+      "amount": "5400.00",
+      "period": "year",
+      "first_charge_on": "2026-09-26",
+      "active": true,
+      "is_demo": true,
+      "generated_through": null
+    },
+    {
+      "key": "demo-orbita",
+      "name": "Орбита Архив",
+      "category": "Облачные сервисы",
+      "amount": "2400.00",
+      "period": "year",
+      "first_charge_on": "2026-12-08",
+      "active": true,
+      "is_demo": true,
+      "generated_through": null
+    },
+    {
+      "key": "demo-kadr",
+      "name": "Кадр Плюс",
+      "category": "Видео и кино",
+      "amount": "449.00",
+      "period": "month",
+      "first_charge_on": "2026-09-10",
+      "active": false,
+      "is_demo": true,
+      "generated_through": null
+    }
+  ],
+  "payments": [
+    {
+      "key": "demo-lumen",
+      "scheduled_on": "2026-08-28",
+      "paid_on": "2026-08-28",
+      "status": "paid",
+      "amount": "749.00"
+    },
+    {
+      "key": "demo-lumen",
+      "scheduled_on": "2026-09-28",
+      "paid_on": "2026-09-28",
+      "status": "paid",
+      "amount": "749.00"
+    },
+    {
+      "key": "demo-lumen",
+      "scheduled_on": "2026-10-28",
+      "paid_on": "2026-10-28",
+      "status": "paid",
+      "amount": "749.00"
+    },
+    {
+      "key": "demo-pulse",
+      "scheduled_on": "2026-09-01",
+      "paid_on": "2026-09-01",
+      "status": "paid",
+      "amount": "399.00"
+    },
+    {
+      "key": "demo-pulse",
+      "scheduled_on": "2026-10-01",
+      "paid_on": "2026-10-01",
+      "status": "paid",
+      "amount": "399.00"
+    },
+    {
+      "key": "demo-pulse",
+      "scheduled_on": "2026-11-01",
+      "paid_on": "2026-11-01",
+      "status": "paid",
+      "amount": "399.00"
+    },
+    {
+      "key": "demo-nova",
+      "scheduled_on": "2026-09-04",
+      "paid_on": "2026-09-04",
+      "status": "paid",
+      "amount": "299.00"
+    },
+    {
+      "key": "demo-nova",
+      "scheduled_on": "2026-10-04",
+      "paid_on": "2026-10-04",
+      "status": "paid",
+      "amount": "299.00"
+    },
+    {
+      "key": "demo-nova",
+      "scheduled_on": "2026-11-04",
+      "paid_on": "2026-11-04",
+      "status": "paid",
+      "amount": "299.00"
+    },
+    {
+      "key": "demo-linia",
+      "scheduled_on": "2026-09-24",
+      "paid_on": "2026-09-24",
+      "status": "paid",
+      "amount": "1290.00"
+    },
+    {
+      "key": "demo-linia",
+      "scheduled_on": "2026-10-24",
+      "paid_on": "2026-10-24",
+      "status": "paid",
+      "amount": "1290.00"
+    },
+    {
+      "key": "demo-linia",
+      "scheduled_on": "2026-11-24",
+      "paid_on": null,
+      "status": "pending",
+      "amount": "1290.00"
+    },
+    {
+      "key": "demo-slovo",
+      "scheduled_on": "2026-09-14",
+      "paid_on": "2026-09-14",
+      "status": "paid",
+      "amount": "690.00"
+    },
+    {
+      "key": "demo-slovo",
+      "scheduled_on": "2026-10-14",
+      "paid_on": null,
+      "status": "skipped",
+      "amount": "690.00"
+    },
+    {
+      "key": "demo-slovo",
+      "scheduled_on": "2026-11-14",
+      "paid_on": "2026-11-14",
+      "status": "paid",
+      "amount": "690.00"
+    },
+    {
+      "key": "demo-modul",
+      "scheduled_on": "2026-09-26",
+      "paid_on": "2026-09-26",
+      "status": "paid",
+      "amount": "5400.00"
+    },
+    {
+      "key": "demo-kadr",
+      "scheduled_on": "2026-09-10",
+      "paid_on": "2026-09-10",
+      "status": "paid",
+      "amount": "449.00"
+    },
+    {
+      "key": "demo-kadr",
+      "scheduled_on": "2026-10-10",
+      "paid_on": "2026-10-10",
+      "status": "paid",
+      "amount": "449.00"
+    },
+    {
+      "key": "demo-kadr",
+      "scheduled_on": "2026-11-10",
+      "paid_on": "2026-11-10",
+      "status": "paid",
+      "amount": "449.00"
+    }
+  ]
+}
