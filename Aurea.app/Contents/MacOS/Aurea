@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+resources=$(CDPATH='' cd -- "$(dirname -- "$0")/../Resources" && pwd -P)
+exec /bin/sh "$resources/launch-unix.sh" macOS "$resources"

@@ -4,13 +4,13 @@
 
 ## Запуск без терминала
 
-Скачайте архив для своего компьютера и распакуйте его. Python и зависимости уже внутри. Aurea сама откроет сайт в браузере по умолчанию.
+На GitHub выберите **Code → Download ZIP** и распакуйте весь архив. В распакованной папке откройте файл для своей системы. При первом запуске Aurea распакует встроенный Python и откроет сайт в браузере по умолчанию. Для запуска достаточно одного ZIP, все компоненты уже внутри.
 
-| Система | Сборки | Что открыть после распаковки |
-| --- | --- | --- |
-| Windows | [x64][win-x64] · [ARM64][win-arm64] | `Aurea.cmd` |
-| macOS | [Intel][mac-intel] · [Apple Silicon][mac-arm64] | `Aurea.app` |
-| Linux с glibc | [x64][linux-x64] · [ARM64][linux-arm64] | `Aurea`. В файловом менеджере при необходимости выберите «Запустить как программу». |
+| Система | Что открыть после распаковки |
+| --- | --- |
+| Windows 10 или 11, x64 или ARM64 | `Aurea.cmd` |
+| macOS, Intel или Apple Silicon | `Aurea.app` |
+| Linux с glibc, x64 или ARM64 | `Aurea-Linux.sh`. В файловом менеджере при необходимости выберите «Запустить как программу». |
 
 При первом открытии сборки macOS система может запросить разрешение для приложения без подписи. Если появится это сообщение, проверьте источник файла и подтвердите открытие в **Системные настройки → Конфиденциальность и безопасность**.
 
@@ -79,9 +79,4 @@ python -m unittest discover -s tests -v
 
 Разработчики могут пересобрать архив из корня проекта с Python 3.12 командой `python packaging/build_portable.py Windows-x64`. Без указания платформы собираются все варианты. Сборщик проверяет SHA-256 автономных дистрибутивов CPython и устанавливает зависимости для целевой системы.
 
-[win-x64]: https://github.com/equalyy/system-for-tracking-recurring-payments-and-digital-subscriptions/raw/portable-v1.1.0/Aurea-Windows-x64.zip
-[win-arm64]: https://github.com/equalyy/system-for-tracking-recurring-payments-and-digital-subscriptions/raw/portable-v1.1.0/Aurea-Windows-arm64.zip
-[mac-intel]: https://github.com/equalyy/system-for-tracking-recurring-payments-and-digital-subscriptions/raw/portable-v1.1.0/Aurea-macOS-Intel.tar.gz
-[mac-arm64]: https://github.com/equalyy/system-for-tracking-recurring-payments-and-digital-subscriptions/raw/portable-v1.1.0/Aurea-macOS-Apple-Silicon.tar.gz
-[linux-x64]: https://github.com/equalyy/system-for-tracking-recurring-payments-and-digital-subscriptions/raw/portable-v1.1.0/Aurea-Linux-x64.tar.gz
-[linux-arm64]: https://github.com/equalyy/system-for-tracking-recurring-payments-and-digital-subscriptions/raw/portable-v1.1.0/Aurea-Linux-arm64.tar.gz
+Для обновления полного ZIP замените архивы Windows и Linux в `portable/`, а архивы macOS — в `Aurea.app/Contents/Resources/`. При замене архивов смените версию папки кеша в файлах запуска, чтобы первый запуск распаковал обновлённую сборку.
