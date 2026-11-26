@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
-{% from 'components.html' import icon, category_icon, demo_label, empty, month_picker, expense_chart with context %}
+{% from 'components.html' import icon, category_icon, demo_label, empty, month_picker, chart_scripts, chart_history, chart_categories with context %}
+
+{% block page_scripts %}{{ chart_scripts() }}{% endblock %}
 
 {% block heading_detail %}<p class="page-description">Расходы по фактическим датам оплаты.</p>{% endblock %}
 
@@ -15,11 +17,20 @@
     </section>
     <section class="panel detail-panel" aria-labelledby="chart-heading">
       <div class="panel-heading">
-        <div><h2 id="chart-heading">Динамика расходов</h2><p>Фактические оплаты · до 6 месяцев</p></div>
+        <div><h2 id="chart-heading">Динамика расходов</h2><p>По фактической дате оплаты</p></div>
       </div>
-      {{ expense_chart(chart) }}
+      {{ chart_history(history) }}
     </section>
   </div>
+
+  {% if categories %}
+  <section class="panel detail-panel category-panel" aria-labelledby="category-heading">
+    <div class="panel-heading">
+      <div><h2 id="category-heading">Расходы по категориям</h2><p>{{ month.label }}</p></div>
+    </div>
+    {{ chart_categories(categories, paid.amount) }}
+  </section>
+  {% endif %}
 
   <section class="panel expense-records" aria-labelledby="payment-heading">
     <div class="panel-heading"><h2 id="payment-heading">Оплаченные платежи</h2></div>

@@ -126,8 +126,8 @@ def macos_layout(bundle):
         "CFBundleDisplayName": "Aurea",
         "CFBundleIdentifier": "io.github.equalyy.aurea",
         "CFBundlePackageType": "APPL",
-        "CFBundleShortVersionString": "1.1.0",
-        "CFBundleVersion": "1.1.0",
+        "CFBundleShortVersionString": "1.1.1",
+        "CFBundleVersion": "1.1.1",
         "CFBundleExecutable": "Aurea",
         "LSUIElement": True,
     }))

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='icons.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  {% block page_scripts %}{% endblock %}
 </head>
 <body>
   <a class="skip-link" href="#main-content">К основному содержанию</a>

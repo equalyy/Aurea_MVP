@@ -15,8 +15,8 @@ goto prepare
 set "VARIANT=Windows-arm64"
 
 :prepare
-set "CACHE=%LOCALAPPDATA%\Aurea\runtimes\portable-v1.1.0"
-if not defined LOCALAPPDATA set "CACHE=%USERPROFILE%\AppData\Local\Aurea\runtimes\portable-v1.1.0"
+set "CACHE=%LOCALAPPDATA%\Aurea\runtimes\portable-v1.1.1"
+if not defined LOCALAPPDATA set "CACHE=%USERPROFILE%\AppData\Local\Aurea\runtimes\portable-v1.1.1"
 set "INSTALL=%CACHE%\%VARIANT%"
 set "PYTHON=%INSTALL%\Aurea\runtime\pythonw.exe"
 if exist "%PYTHON%" goto launch

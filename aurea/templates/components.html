@@ -68,30 +68,91 @@
 </div>
 {%- endmacro %}
 
-{% macro expense_chart(chart) -%}
-{% if chart.has_data %}
-  <figure class="chart" aria-label="Фактические расходы по месяцам в рублях">
-    <div class="chart-plot">
-      <div class="chart-grid" aria-hidden="true">
-        {% for tick in chart.ticks %}
-          <span class="chart-tick" style="--tick-position: {{ loop.index0 * 25 }}%">
-            <span>{{ tick }}</span>
-          </span>
-        {% endfor %}
+{% macro chart_scripts() -%}
+<script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script defer src="{{ url_for('static', filename='charts.js') }}"></script>
+{%- endmacro %}
+
+{% macro chart_history(history) -%}
+  {% if history|selectattr('amount')|list %}
+    <div class="chart-widget history-widget" data-chart="history">
+      <div class="chart-period" role="group" aria-label="Период графика" hidden>
+        <button type="button" data-month-count="3" aria-pressed="false">3 мес.</button>
+        <button type="button" data-month-count="6" aria-pressed="true">6 мес.</button>
+        <button type="button" data-month-count="12" aria-pressed="false">12 мес.</button>
       </div>
-      <div class="chart-bars">
-        {% for bar in chart.bars %}
-          <a class="chart-column {{ 'chart-current' if bar.current }}" href="{{ bar.url }}"
-             aria-label="{{ bar.label }}: {{ bar.amount | money }}" style="--bar-height: {{ bar.height }}%">
-            <span class="chart-bar {{ 'chart-zero' if not bar.amount }}"></span>
-            <span class="chart-tooltip" aria-hidden="true">{{ bar.amount | money }}</span>
-            <span class="chart-month" aria-hidden="true">{{ bar.short }}</span>
-          </a>
-        {% endfor %}
+      <div class="canvas-box history-canvas" hidden>
+        <canvas role="img" aria-label="График фактических расходов по месяцам"></canvas>
       </div>
+      <script type="application/json">{{ history | tojson }}</script>
+      <details class="chart-data" open>
+        <summary>Суммы по месяцам</summary>
+        <div class="chart-data-scroll">
+          <table aria-label="Фактические расходы по месяцам">
+            <tbody>
+            {% for point in history|reverse %}
+              <tr><th scope="row"><a href="{{ point.url }}" aria-label="{{ point.label }}: {{ point.formatted }}">{{ point.label }}</a></th>
+                  <td>{{ point.formatted }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </div>
-  </figure>
-{% else %}
-  {{ empty('chart-bar', 'Пока нет расходов', 'График появится после первой отмеченной оплаты.') }}
-{% endif %}
+  {% else %}
+    {{ empty('chart-bar', 'Пока нет расходов', 'График появится после первой отмеченной оплаты.') }}
+  {% endif %}
+{%- endmacro %}
+
+{% macro chart_forecast(forecast) -%}
+<div class="chart-widget" data-chart="forecast">
+  <div class="chart-series" role="group" aria-label="Серии прогноза" hidden>
+    <button type="button" data-series="0" aria-pressed="true"><span class="chart-swatch chart-gold"></span>Месячные</button>
+    <button type="button" data-series="1" aria-pressed="true"><span class="chart-swatch chart-blue"></span>Годовые</button>
+  </div>
+  <div class="canvas-box forecast-canvas" hidden>
+    <canvas role="img" aria-label="Прогноз ожидаемых платежей по месяцам"></canvas>
+  </div>
+  <script type="application/json">{{ forecast | tojson }}</script>
+  <details class="chart-data" open>
+    <summary>Суммы по месяцам</summary>
+    <div class="chart-data-scroll">
+      <table aria-label="Прогноз ожидаемых платежей">
+        <thead><tr><th scope="col">Месяц</th><th scope="col">Месячные</th><th scope="col">Годовые</th></tr></thead>
+        <tbody>
+        {% for point in forecast %}
+          <tr><th scope="row"><a href="{{ point.url }}">{{ point.label }}</a></th>
+              <td>{{ point.month_formatted }}</td><td>{{ point.year_formatted }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+</div>
+{%- endmacro %}
+
+{% macro chart_categories(categories, total) -%}
+<div class="chart-widget category-widget" data-chart="categories" data-total="{{ total | money }}">
+  <div class="category-visual" hidden>
+    <div class="canvas-box category-canvas">
+      <canvas role="img" aria-label="Доли категорий в расходах за выбранный месяц"></canvas>
+    </div>
+    <div class="category-center" aria-hidden="true">
+      <span>Всего</span><strong>{{ total | money }}</strong>
+    </div>
+  </div>
+  <script type="application/json">{{ categories | tojson }}</script>
+  <ul class="category-legend" aria-label="Категории расходов за выбранный месяц">
+    {% for category in categories %}
+      <li>
+        <button type="button" data-category="{{ loop.index0 }}" aria-pressed="false" disabled>
+          <span class="chart-swatch category-color-{{ loop.index0 }}"></span>
+          <span class="category-name">{{ category.label }}</span>
+          <strong>{{ category.formatted }}</strong>
+          <span class="category-share">{{ category.share }}</span>
+        </button>
+      </li>
+    {% endfor %}
+  </ul>
+</div>
 {%- endmacro %}

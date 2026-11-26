@@ -15,11 +15,11 @@ esac
 
 case "$platform" in
     macOS)
-        cache=$HOME/Library/Caches/Aurea/portable-v1.1.0
+        cache=$HOME/Library/Caches/Aurea/portable-v1.1.1
         entry=Aurea.app/Contents/MacOS/Aurea
         ;;
     Linux)
-        cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/aurea/portable-v1.1.0
+        cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/aurea/portable-v1.1.1
         entry=Aurea/Aurea
         ;;
 esac

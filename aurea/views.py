@@ -4,10 +4,10 @@ from itertools import groupby
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
+from .analytics import category_breakdown, spending_history, upcoming_forecast
 from .db import get_db, transaction
 from .domain import (
     MONTH_GENITIVE,
-    MONTH_SHORT,
     WEEKDAYS,
     add_days,
     edit_subscription,
@@ -136,44 +136,11 @@ def paid_summary(month):
     ).fetchone()
 
 
-def expenses_chart(month, size):
-    start = shift_months(month, 1 - size).replace(day=1)
-    grouped = get_db().execute(
-        """
-        SELECT substr(paid_on, 1, 7) AS month, SUM(amount_cents) AS total
-        FROM payments WHERE status = 'paid' AND paid_on BETWEEN ? AND ?
-        GROUP BY substr(paid_on, 1, 7)
-        """,
-        (start.isoformat(), month_end(month).isoformat()),
-    ).fetchall()
-    totals = {row["month"]: row["total"] for row in grouped}
-    peak = max(totals.values(), default=0)
-    rough_step_rubles = max(1, (peak + 399) // 400)
-    magnitude = 10 ** (len(str(rough_step_rubles)) - 1)
-    candidates = ((multiple * magnitude + 9) // 10 for multiple in (10, 20, 25, 50, 100))
-    step_rubles = next(candidate for candidate in candidates if candidate >= rough_step_rubles)
-    bars = []
-    cursor = start
-    while cursor <= month:
-        amount = totals.get(month_value(cursor), 0)
-        bars.append(
-            {
-                "url": url_for(".expenses", month=month_value(cursor)),
-                "short": MONTH_SHORT[cursor.month - 1],
-                "label": month_label(cursor),
-                "amount": amount,
-                "height": f"{100 * amount / (step_rubles * 400):.3f}",
-                "current": cursor == month,
-            }
-        )
-        if cursor == month:
-            break
-        cursor = shift_months(cursor, 1)
-    return {
-        "bars": bars,
-        "ticks": [f"{level * step_rubles:,}".replace(",", "\u202f") for level in range(4, -1, -1)],
-        "has_data": peak > 0,
-    }
+def history_points(month):
+    points = spending_history(get_db(), month)
+    for point in points:
+        point["url"] = url_for(".expenses", month=point["month"])
+    return points
 
 
 def count_label(count, forms):
@@ -209,11 +176,17 @@ def overview():
         (today.isoformat(), add_days(today, 30).isoformat()),
         "p.scheduled_on, p.id", limit=5,
     )
+    forecast = upcoming_forecast(db, today)
+    for point in forecast:
+        point["url"] = url_for(".calendar", view="month", month=point["month"], status="pending")
+    forecast_total = sum(point["total"] for point in forecast)
     return render_template(
         "overview.html", title="Обзор", section="overview", normalized=normalized_cost(active),
         active_count=len(active), total_count=len(subscriptions), overdue=overdue,
         overdue_label=count_label(overdue["count"], ("платёж", "платежа", "платежей")),
-        paid=paid_summary(month), chart=expenses_chart(month, 4), upcoming=upcoming,
+        paid=paid_summary(month), history=history_points(month), upcoming=upcoming,
+        forecast=forecast, forecast_total=forecast_total,
+        forecast_peak=max(forecast, key=lambda point: point["total"]),
         month_name=MONTH_GENITIVE[today.month - 1],
     )
 
@@ -440,5 +413,6 @@ def expenses():
     )
     return render_template(
         "expenses.html", title="Расходы", section="expenses", month=month_navigation(month),
-        paid=paid_summary(month), chart=expenses_chart(month, 6), rows=rows,
+        paid=paid_summary(month), history=history_points(month), rows=rows,
+        categories=category_breakdown(rows),
     )
