@@ -1,3 +1,6 @@
+# Сквозные проверки импорта и экспорта CSV и JSON.
+# Разные временные базы позволяют проверить реальный перенос, повторные загрузки и откат при ошибке.
+
 import csv
 import io
 import json
@@ -14,6 +17,7 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
 
 
 class TransferTests(unittest.TestCase):
+    # Предсказуемая дата нужна, чтобы одинаково проверять расписание и фактические оплаты.
     def setUp(self):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -22,6 +26,7 @@ class TransferTests(unittest.TestCase):
         self.app = self.new_app("source")
         self.client = self.app.test_client()
 
+    # У каждого тестового экземпляра свой файл SQLite.
     def new_app(self, name):
         return create_app({
             "TESTING": True,
@@ -30,21 +35,25 @@ class TransferTests(unittest.TestCase):
             "TODAY": lambda: self.today,
         })
 
+    # Токен берётся из формы раздела данных выбранного тестового клиента.
     def token(self, client, path="/data"):
         form = client.get(path).get_data(as_text=True)
         return re.search(r'name="csrf_token" value="([^"]+)"', form)[1]
 
+    # Отправляем байты через multipart-форму тем же маршрутом, что и браузер.
     def upload(self, client, filename, content):
         return client.post("/data/import", data={
             "csrf_token": self.token(client), "file": (io.BytesIO(content), filename),
         })
 
+    # Вспомогательный метод проверяет имя вложения и возвращает его байты для сравнения.
     def download(self, client, file_format="json", activity="all"):
         result = client.get(f"/data/export?format={file_format}&activity={activity}")
         self.assertEqual(result.status_code, 200)
         self.assertIn(f'aurea-{activity}.{file_format}', result.headers["Content-Disposition"])
         return result.data
 
+    # Типовая запись содержит подписку и оплату с фактической датой в другом месяце.
     def fixture(self, key="example", **changes):
         return {
             "version": 1,
@@ -58,9 +67,11 @@ class TransferTests(unittest.TestCase):
             }],
         }
 
+    # Структура из Python кодируется в JSON перед проверкой веб-импорта.
     def upload_json(self, snapshot, client=None):
         return self.upload(client or self.client, "test.json", json.dumps(snapshot).encode())
 
+    # Оба учебных файла создают одинаковый набор и корректно загружаются повторно.
     def test_demo_files_and_repeat_import(self):
         destinations = []
         for file_format in ("csv", "json"):
@@ -84,6 +95,7 @@ class TransferTests(unittest.TestCase):
             destinations.append(snapshot)
         self.assertEqual(*destinations)
 
+    # Перенос через CSV сохраняет суммы, историю, исходный текст и безопасное представление в таблице.
     def test_csv_round_trip_preserves_amount_history_and_escapes_formulas(self):
         snapshot = self.fixture(name="=1+1", category="'Оригинал")
         self.assertEqual(self.upload_json(snapshot).status_code, 303)
@@ -101,6 +113,7 @@ class TransferTests(unittest.TestCase):
         self.assertIn("470,12\u00a0₽", october)
         self.assertIn("2026-10-01", october)
 
+    # Выгрузка по статусу включает только выбранные подписки и связанные платежи.
     def test_filter_exports_only_selected_subscriptions_and_their_payments(self):
         self.assertEqual(self.upload_json(self.fixture("active")).status_code, 303)
         self.assertEqual(self.upload_json(self.fixture("paused", active=False)).status_code, 303)
@@ -116,6 +129,7 @@ class TransferTests(unittest.TestCase):
                     self.assertGreater(len(rows), 1)
                     self.assertEqual({row["key"] for row in rows}, {activity})
 
+    # Ошибка указывает строку и отменяет загрузку предыдущих корректных записей.
     def test_csv_reports_bad_row_without_partial_import(self):
         headers = "type,key,name,category,amount,period,first_charge_on,active"
         good = "subscription,good,Название,Досуг,500.02,year,2026-11-24,true"
@@ -126,6 +140,7 @@ class TransferTests(unittest.TestCase):
         self.assertIn("Строка 3.", response.get_data(as_text=True))
         self.assertEqual(json.loads(self.download(self.client))["subscriptions"], [])
 
+    # Конфликт с сохранённым платежом откатывает импорт остальных записей.
     def test_conflicting_payment_does_not_overwrite_or_add_other_rows(self):
         original = self.fixture()
         self.assertEqual(self.upload_json(original).status_code, 303)
@@ -137,6 +152,7 @@ class TransferTests(unittest.TestCase):
         self.assertIn("Платёж №2.", response.get_data(as_text=True))
         self.assertEqual(self.download(self.client), before)
 
+    # Неверная ссылка на подписку, плановая дата или будущая дата оплаты приводят к откату.
     def test_unknown_subscription_and_date_off_anchor_rejected_atomically(self):
         for changes, message in (
             ({"scheduled_on": "2026-09-29"}, "Плановая дата не совпадает"),
@@ -151,6 +167,7 @@ class TransferTests(unittest.TestCase):
                 self.assertIn(message, response.get_data(as_text=True))
                 self.assertEqual(json.loads(self.download(self.client))["subscriptions"], [])
 
+    # У формы импорта есть собственный лимит размера и обычная проверка CSRF.
     def test_import_requires_csrf_and_accepts_files_bigger_than_regular_forms(self):
         without_token = self.client.post("/data/import", data={
             "file": (io.BytesIO(b"{}"), "no-token.json"),
@@ -159,6 +176,7 @@ class TransferTests(unittest.TestCase):
         file = json.dumps(self.fixture()).encode() + b" " * (70 * 1024)
         self.assertEqual(self.upload(self.client, "large.json", file).status_code, 303)
 
+    # Запуск со старой базой добавляет стабильные ключи для обмена.
     def test_backfill_stable_ids_for_older_database(self):
         self.assertEqual(self.upload_json(self.fixture()).status_code, 303)
         with self.app.app_context():
@@ -172,6 +190,7 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(before["subscriptions"][0]["name"], "Учёт")
         self.assertTrue(any(row["status"] == "paid" for row in before["payments"]))
 
+    # После переноса известная граница расписания сохраняет пропущенные дни.
     def test_snapshot_preserves_a_gap_in_the_schedule(self):
         snapshot = self.fixture()
         snapshot["subscriptions"][0]["generated_through"] = "2027-11-26"

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Метаданные переносного пакета, которые macOS читает при открытии Aurea.app. -->
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
@@ -8,12 +9,14 @@
     <string>io.github.equalyy.aurea.portable</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
+    <!-- Имя сценария, который Finder запускает из папки Contents/MacOS. -->
     <key>CFBundleExecutable</key>
     <string>Aurea</string>
     <key>CFBundleShortVersionString</key>
     <string>1.1.1</string>
     <key>CFBundleVersion</key>
     <string>1.1.1</string>
+    <!-- Интерфейс открывается в браузере. Сам пакет работает без отдельного значка в Dock. -->
     <key>LSUIElement</key>
     <true/>
 </dict>

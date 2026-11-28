@@ -1,3 +1,6 @@
+# Фабрика Flask для сайта, командной строки и переносной сборки.
+# Здесь подключаются маршруты, защита форм, общие фильтры шаблонов и SQLite.
+
 import os
 import secrets
 from pathlib import Path
@@ -10,6 +13,7 @@ from .domain import date_label, money, moscow_today
 from .transfer import UPLOAD_LIMIT
 
 
+# Параметры окружения задают значения по умолчанию, а аргумент config позволяет тестам выбрать отдельную базу и дату.
 def create_app(config=None):
     app = Flask(__name__)
     app.config.from_mapping(
@@ -23,11 +27,13 @@ def create_app(config=None):
     if config:
         app.config.update(config)
 
+    # Импорту нужен больший лимит запроса. Запас учитывает служебные поля формы с файлом.
     @app.before_request
     def apply_upload_limit():
         if request.endpoint == "transfer.upload":
             request.max_content_length = UPLOAD_LIMIT + 64 * 1024
 
+    # Защита CSRF проверяет токены при отправке форм. Завершение контекста закрывает подключение к базе.
     CSRFProtect(app)
     app.teardown_appcontext(db.close_db)
     app.register_blueprint(views.bp)
@@ -36,6 +42,7 @@ def create_app(config=None):
     app.add_template_filter(money)
     app.add_template_filter(date_label)
 
+    # Отдельная страница предлагает заново открыть форму, если токен устарел или сессия закончилась.
     @app.errorhandler(CSRFError)
     def expired_form(error):
         return render_template(
@@ -43,6 +50,7 @@ def create_app(config=None):
             detail="Сессия формы истекла. Откройте нужный раздел заново и повторите действие.",
         ), 400
 
+    # Некорректные запросы показывают общую страницу ошибки с возвратом к обзору.
     @app.errorhandler(400)
     def invalid_request(error):
         return render_template(
@@ -50,6 +58,7 @@ def create_app(config=None):
             detail="Откройте нужный раздел и повторите действие через форму.",
         ), 400
 
+    # Превышение лимита импорта отмечается прямо у формы загрузки файла.
     @app.errorhandler(413)
     def upload_too_large(error):
         if request.endpoint == "transfer.upload":
@@ -59,6 +68,7 @@ def create_app(config=None):
             detail="Сократите объём данных и попробуйте снова.",
         ), 413
 
+    # Этот обработчик отвечает за устаревшие ссылки и обращения к отсутствующим записям.
     @app.errorhandler(404)
     def page_missing(error):
         return render_template(
@@ -66,6 +76,8 @@ def create_app(config=None):
             detail="Возможно, запись была удалена или ссылка устарела.",
         ), 404
 
+    # Переносной запуск передаёт сюда функцию остановки сервера.
+    # Сначала браузер получает страницу завершения, затем закрывается соединение и вызывается остановка.
     @app.post("/desktop/close")
     def close_desktop():
         shutdown = app.extensions.get("desktop_shutdown")
@@ -75,6 +87,7 @@ def create_app(config=None):
         response.call_on_close(shutdown)
         return response
 
+    # Инициализация выполняется до первого запроса, когда настройки базы уже известны.
     with app.app_context():
         db.init_db()
     return app

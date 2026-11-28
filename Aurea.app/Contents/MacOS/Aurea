@@ -1,4 +1,6 @@
 #!/bin/sh
+# Исполняемый сценарий пакета macOS. Finder вызывает его по имени из Info.plist.
 set -eu
 resources=$(CDPATH='' cd -- "$(dirname -- "$0")/../Resources" && pwd -P)
+# Архивы macOS лежат внутри Resources, чтобы запуск работал при переносе пакета.
 exec /bin/sh "$resources/launch-unix.sh" macOS "$resources"

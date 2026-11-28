@@ -1,3 +1,6 @@
+# Команда Flask seed-demo наполняет локальную базу учебными подписками.
+# Даты рассчитываются от дня запуска, чтобы данные подходили для просмотра календаря и графиков.
+
 from datetime import date
 
 import click
@@ -7,6 +10,7 @@ from flask.cli import with_appcontext
 from .db import get_db, transaction
 from .domain import add_days, insert_subscription, set_activity, settle_payment, shift_months
 
+# Для записи задаются название, категория, цена в копейках, период и смещение даты от текущего дня.
 DATA = (
     ("Люмен Видео", "Видео и кино", 749_00, "month", 2),
     ("Пульс Аудио", "Музыка", 399_00, "month", 5),
@@ -19,6 +23,7 @@ DATA = (
 )
 
 
+# Маркер в app_state позволяет запустить команду несколько раз без повторной загрузки.
 @click.command("seed-demo")
 @with_appcontext
 def seed_demo():
@@ -31,6 +36,7 @@ def seed_demo():
             click.echo("Учебный набор уже был добавлен.")
             return
 
+        # У месячных подписок начало подбирается так, чтобы показать несколько месяцев истории.
         for name, category, amount, period, offset in DATA:
             first = add_days(today, offset)
             if period == "month":
@@ -53,6 +59,7 @@ def seed_demo():
                 """,
                 (identifier, today.isoformat()),
             ).fetchall()
+            # Из прошлых списаний формируем пример оплат, одной просрочки и одного пропуска.
             for index, payment in enumerate(past):
                 if name == "Линия Студия" and index == len(past) - 1:
                     continue
@@ -62,6 +69,7 @@ def seed_demo():
                 settled_on = date.fromisoformat(payment["scheduled_on"])
                 settle_payment(db, payment["id"], "paid", settled_on)
 
+            # Одну из учебных подписок ставим на паузу, чтобы её можно было увидеть в соответствующем фильтре.
             if name == "Кадр Плюс":
                 subscription = db.execute("SELECT * FROM subscriptions WHERE id = ?", (identifier,)).fetchone()
                 set_activity(db, subscription, False, today)

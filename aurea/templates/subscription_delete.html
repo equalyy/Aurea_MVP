@@ -1,3 +1,4 @@
+{# Отдельная страница подтверждения удаления подписки. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import icon, csrf with context %}
 
@@ -6,6 +7,7 @@
 {% endblock %}
 
 {% block content %}
+  {# Удаление выполняет защищённая форма после явного подтверждения. -#}
   <form class="panel data-form narrow-form" method="post">
     {{ csrf() }}
     <div class="delete-warning">

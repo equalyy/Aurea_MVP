@@ -1,8 +1,12 @@
+# Серверные расчёты для линейного графика, прогноза и диаграммы категорий.
+# На входе данные SQLite в копейках. На выходе точки, суммы и подписи для шаблонов и Chart.js.
+
 from datetime import date
 
 from .domain import MONTH_SHORT, anchored_date, money, month_end, month_index, month_label
 
 
+# Строим последовательность первых чисел месяцев относительно опорной даты.
 def month_range(anchor, first, last):
     index = month_index(anchor)
     return [
@@ -11,10 +15,13 @@ def month_range(anchor, first, last):
     ]
 
 
+# Каждая точка содержит ключ YYYY-MM для ссылок и две подписи для графика и таблицы.
 def month_point(month):
     return {"month": month.isoformat()[:7], "short": MONTH_SHORT[month.month - 1], "label": month_label(month)}
 
 
+# Группируем оплаты по фактической дате за 12 месяцев, включая выбранный.
+# Месяцы без оплат заполняются нулями. Интерфейс показывает последние 3, 6 или 12 точек.
 def spending_history(db, month):
     months = month_range(month, -11, 0)
     rows = db.execute(
@@ -34,6 +41,8 @@ def spending_history(db, month):
     return points
 
 
+# В прогноз входят ожидаемые платежи с сегодняшнего дня до конца шестого месяца.
+# Группировка по периоду подписки даёт отдельные серии для месячных и годовых списаний.
 def upcoming_forecast(db, today):
     months = month_range(today, 0, 5)
     rows = db.execute(
@@ -59,6 +68,7 @@ def upcoming_forecast(db, today):
     return points
 
 
+# Складываем суммы по категориям из выбранных платежей. Длинный список сворачивается в шесть категорий и остаток.
 def category_breakdown(payments):
     totals = {}
     for payment in payments:
@@ -74,6 +84,7 @@ def category_breakdown(payments):
     ]
 
 
+# Округляем долю до сотых процента целочисленной арифметикой.
 def percentage(amount, total):
     hundredths = (amount * 10000 + total // 2) // total
     units, fraction = divmod(hundredths, 100)

@@ -1,3 +1,4 @@
+{# Главная страница с месячной нагрузкой, просрочками, историей и прогнозом. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import icon, category_icon, demo_label, empty, chart_scripts, chart_history, chart_forecast with context %}
 
@@ -12,6 +13,7 @@
 {% endblock %}
 
 {% block content %}
+  {# Показатель нагрузки использует нормализованную сумму активных подписок. -#}
   <section class="balance-hero" aria-labelledby="balance-title">
     <img class="hero-visual" src="{{ url_for('static', filename='images/ledger-coins.webp') }}" width="1680" height="560" alt="" fetchpriority="high">
     <div class="balance-content">
@@ -21,6 +23,7 @@
     </div>
   </section>
 
+  {# Показатели ведут к активным подпискам, расходам и просрочкам. -#}
   <section class="overview-metrics" aria-label="Сводка по подпискам и платежам">
     <a class="metric panel" href="{{ url_for('tracker.subscriptions', activity='active') }}">
       <span class="metric-icon tone-amber">{{ icon('stack-simple') }}</span>
@@ -65,6 +68,7 @@
       {{ chart_history(history) }}
     </section>
 
+    {# Здесь ближайшие платежи открывают форму отметки оплаты. -#}
     <section class="panel detail-panel upcoming-panel" aria-labelledby="upcoming-heading">
       <div class="panel-heading">
         <div>
@@ -99,6 +103,7 @@
     </section>
   </div>
 
+  {# График показывает ожидаемые списания. Рядом выводятся итог и месяц с максимальной суммой. -#}
   <section class="panel detail-panel forecast-panel" aria-labelledby="forecast-heading">
     <div class="panel-heading">
       <div>

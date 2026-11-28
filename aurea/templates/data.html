@@ -1,3 +1,4 @@
+{# Раздел обмена данными. Здесь размещены импорт, экспорт и ссылки на образцы. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import csrf, icon with context %}
 
@@ -6,6 +7,7 @@
 {% endblock %}
 
 {% block actions %}
+  {# Кнопка завершения работы доступна при запуске из переносной сборки. -#}
   {% if desktop_mode %}
   <form method="post" action="{{ url_for('close_desktop') }}">
     {{ csrf() }}
@@ -21,6 +23,7 @@
       <h2 id="import-heading">Импорт</h2>
       <p class="muted">Добавьте записи из файла CSV или JSON. Совпадающие записи пропускаются.</p>
 
+      {# Multipart-форма передаёт файл и токен CSRF. -#}
       <form class="transfer-form" method="post" action="{{ url_for('transfer.upload') }}" enctype="multipart/form-data">
         {{ csrf() }}
         <div class="field">
@@ -29,6 +32,7 @@
                  aria-describedby="file-help{% if errors %} import-errors{% endif %}"{% if errors %} aria-invalid="true"{% endif %}>
           <small id="file-help">До 16 МБ · UTF-8</small>
         </div>
+        {# После ошибки показываем первые двадцать сообщений и счётчик оставшихся. -#}
         {% if errors %}
         <div class="transfer-errors" id="import-errors" role="alert">
           <strong>Импорт не выполнен. Данные в базе сохранены.</strong>
@@ -46,6 +50,7 @@
       <span class="metric-icon tone-amber">{{ icon('database') }}</span>
       <h2 id="export-heading">Экспорт</h2>
       <p class="muted">Скачайте выбранные подписки со всеми связанными платежами.</p>
+      {# Формат и выбор подписок передаются серверу в параметрах скачивания. -#}
       <form class="transfer-form" method="get" action="{{ url_for('transfer.download') }}">
         <div class="transfer-options">
           <div class="field">
@@ -67,6 +72,7 @@
     </section>
   </div>
 
+  {# Ссылки ведут к образцам и шаблону из каталога examples. -#}
   <section class="panel transfer-panel examples-panel" aria-labelledby="examples-heading">
     <div>
       <h2 id="examples-heading">{{ icon('flask') }}Примеры файлов</h2>

@@ -1,3 +1,7 @@
+{#
+  Базовый шаблон страниц Aurea.
+  Он подключает стили, рисует навигацию и задаёт блоки, которые заполняют дочерние страницы.
+-#}
 {% from "components.html" import icon with context %}
 <!doctype html>
 <html lang="ru">
@@ -10,6 +14,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='icons.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  {# Отдельные страницы могут подключить здесь свои сценарии. -#}
   {% block page_scripts %}{% endblock %}
 </head>
 <body>
@@ -20,6 +25,7 @@
         <span class="brand-mark">{{ icon('stack') }}</span>
         <span class="brand-copy"><strong>AUREA</strong><small>Учёт подписок</small></span>
       </a>
+      {# Список разделов связывает каждый пункт с маршрутом Flask и отмечает открытую страницу. -#}
       <nav class="navigation" aria-label="Основные разделы">
         {% for key, endpoint, label, pictogram in (
           ('overview', 'tracker.overview', 'Обзор', 'squares-four'),
@@ -44,6 +50,7 @@
         <header class="page-header">
           <div class="page-heading">
             {% block breadcrumb %}{% endblock %}
+            {# Заголовок берётся из страницы или из общего названия, переданного обработчиком. -#}
             <h1>{{ heading|default(title) }}</h1>
             {% block heading_detail %}{% endblock %}
           </div>
@@ -53,6 +60,7 @@
                 {{ icon('flask') }}<span>Учебные данные</span>
               </span>
             {% endif %}
+            {# Счётчики и ссылки для меню приходят из общего контекста Flask. -#}
             <details class="notice-menu">
               <summary class="icon-button notice-trigger" aria-label="Уведомления">
                 {{ icon('bell') }}
@@ -77,10 +85,12 @@
           </div>
         </header>
 
+        {# Показываем краткий результат последнего действия после перенаправления. -#}
         {% for category, message in get_flashed_messages(with_categories=true) %}
           <div class="flash flash-{{ category }}" role="status">{{ icon('check-circle' if category == 'success' else 'info') }}{{ message }}</div>
         {% endfor %}
 
+        {# Здесь размещается содержимое конкретной страницы. -#}
         {% block content %}{% endblock %}
       </div>
     </main>

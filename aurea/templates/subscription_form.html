@@ -1,3 +1,4 @@
+{# Общая форма создания и редактирования подписки. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import icon, csrf, field_error with context %}
 
@@ -6,6 +7,7 @@
 {% endblock %}
 
 {% block content %}
+  {# Ошибки серверной проверки выводятся возле нужных полей и сохраняют введённые значения. -#}
   <form class="panel data-form" method="post" novalidate>
     {{ csrf() }}
     <div class="form-grid">
@@ -30,6 +32,7 @@
         {{ field_error('amount', errors) }}
       </div>
 
+      {# Дату и период можно задать при создании. При правке они показаны как справочные значения. -#}
       {% if not subscription %}
         <div class="field">
           <label for="period">Период <span aria-hidden="true">*</span></label>
@@ -64,6 +67,7 @@
       <p class="form-note">{{ icon('info') }}Новая сумма применяется к ожидаемым платежам после сегодняшнего дня.</p>
     {% endif %}
 
+    {# Здесь сохранение, возврат в каталог и переход к отдельному подтверждению удаления. -#}
     <div class="form-actions">
       <button class="button button-primary" type="submit">{{ icon('check') }}{{ 'Сохранить изменения' if subscription else 'Добавить подписку' }}</button>
       <a class="button button-neutral" href="{{ url_for('tracker.subscriptions') }}">Отмена</a>

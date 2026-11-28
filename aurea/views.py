@@ -1,3 +1,6 @@
+# Основные маршруты Flask для обзора, подписок, календаря и расходов.
+# Маршруты принимают параметры и формы, вызывают правила из domain.py и передают данные в шаблоны.
+
 import re
 from datetime import date
 from itertools import groupby
@@ -23,13 +26,16 @@ from .domain import (
     shift_months,
 )
 
+# Blueprint объединяет маршруты учёта под общим именем tracker.
 bp = Blueprint("tracker", __name__)
 
+# Общая выборка добавляет к платежу название, категорию и учебный признак подписки.
 PAYMENT_SELECT = """
     SELECT p.*, s.name, s.category, s.is_demo
     FROM payments AS p JOIN subscriptions AS s ON s.id = p.subscription_id
 """
 STATUS_LABELS = {"pending": "Ожидается", "paid": "Оплачен", "skipped": "Пропущен"}
+# Для известных категорий задаём пару из имени иконки и цветового оформления.
 CATEGORIES = {
     "Видео и кино": ("film-strip", "plum"),
     "Музыка": ("headphones", "green"),
@@ -40,6 +46,7 @@ CATEGORIES = {
 }
 
 
+# В начале запроса фиксируем дату. При чтении обновляем расписание активных подписок.
 @bp.before_request
 def open_tracker():
     g.today = current_app.config["TODAY"]()
@@ -47,6 +54,7 @@ def open_tracker():
         refresh_schedule(get_db(), g.today)
 
 
+# Меню уведомлений и общие подписи доступны всем шаблонам приложения.
 @bp.app_context_processor
 def common_context():
     today = g.get("today") or current_app.config["TODAY"]()
@@ -72,8 +80,9 @@ def common_context():
     }
 
 
+# Общие запросы календаря, обзора и расходов отличаются условиями и порядком сортировки.
 def payment_rows(condition, params, order, limit=None):
-    # SQL fragments come from the view functions. All filter values are parameters.
+    # Фрагменты SQL задаются в обработчиках. Значения фильтров передаются параметрами.
     sql = f"{PAYMENT_SELECT} WHERE {condition} ORDER BY {order}"
     if limit is not None:
         sql += " LIMIT ?"
@@ -81,6 +90,7 @@ def payment_rows(condition, params, order, limit=None):
     return get_db().execute(sql, params).fetchall()
 
 
+# Допустимые значения одинаковы для ссылок календаря и форм действий над платежом.
 def calendar_filters(values, today):
     view = values.get("view", "upcoming")
     if view not in ("upcoming", "overdue", "month"):
@@ -95,6 +105,7 @@ def calendar_filters(values, today):
     }
 
 
+# Разбираем один месяц из формы или URL. При отсутствии допустимого значения берём текущий.
 def selected_month(raw, today):
     if raw and re.fullmatch(r"[0-9]{4}-[0-9]{2}", raw):
         try:
@@ -104,10 +115,12 @@ def selected_month(raw, today):
     return today.replace(day=1)
 
 
+# Формат YYYY-MM используется как ключ в фильтрах и адресах.
 def month_value(month):
     return month.isoformat()[:7]
 
 
+# Готовим ссылки на соседние месяцы. На границе допустимых дат ссылка отсутствует.
 def month_navigation(month):
     return {
         "current": month_value(month),
@@ -117,6 +130,7 @@ def month_navigation(month):
     }
 
 
+# После изменения платежа возвращаем пользователя к исходному виду календаря.
 def calendar_link(filters):
     return url_for(
         ".calendar",
@@ -126,6 +140,7 @@ def calendar_link(filters):
     )
 
 
+# Итог расходов учитывает платежи по фактической дате оплаты.
 def paid_summary(month):
     return get_db().execute(
         """
@@ -136,6 +151,7 @@ def paid_summary(month):
     ).fetchone()
 
 
+# Каждая точка графика получает ссылку на страницу расходов за этот месяц.
 def history_points(month):
     points = spending_history(get_db(), month)
     for point in points:
@@ -143,6 +159,7 @@ def history_points(month):
     return points
 
 
+# Подбираем русское окончание для числительного, отдельно учитывая числа от 11 до 14.
 def count_label(count, forms):
     last_two = count % 100
     last = count % 10
@@ -157,6 +174,7 @@ def count_label(count, forms):
     return f"{count}\u00a0{word}"
 
 
+# Обзор объединяет месячную нагрузку, просрочки, историю оплат и прогноз ожидаемых списаний.
 @bp.get("/")
 def overview():
     db = get_db()
@@ -176,6 +194,7 @@ def overview():
         (today.isoformat(), add_days(today, 30).isoformat()),
         "p.scheduled_on, p.id", limit=5,
     )
+    # Точки прогноза ведут в помесячный календарь с фильтром ожидаемых платежей.
     forecast = upcoming_forecast(db, today)
     for point in forecast:
         point["url"] = url_for(".calendar", view="month", month=point["month"], status="pending")
@@ -191,6 +210,7 @@ def overview():
     )
 
 
+# Список подписок показывает выбранный статус и сохраняет общие числа для всех вкладок.
 @bp.get("/subscriptions")
 def subscriptions():
     all_rows = get_db().execute(
@@ -207,6 +227,7 @@ def subscriptions():
     )
 
 
+# Поиск по идентификатору даёт 404 для удалённой или неизвестной подписки.
 def subscription_record(identifier):
     row = get_db().execute("SELECT * FROM subscriptions WHERE id = ?", (identifier,)).fetchone()
     if row is None:
@@ -214,6 +235,7 @@ def subscription_record(identifier):
     return row
 
 
+# При создании проверяются дата и период. При редактировании используются только изменяемые поля.
 def validate_subscription(form, creating):
     values = {key: form.get(key, "").strip() for key in ("name", "category", "amount")}
     errors = {}
@@ -240,6 +262,7 @@ def validate_subscription(form, creating):
     return values, errors
 
 
+# Один шаблон отображает создание и правку. Ошибки полей возвращаются со статусом 422.
 def show_subscription_form(values, errors, subscription=None):
     creating = subscription is None
     return render_template(
@@ -249,6 +272,7 @@ def show_subscription_form(values, errors, subscription=None):
     ), 422 if errors else 200
 
 
+# GET показывает форму, POST сохраняет проверенные данные и перенаправляет к списку.
 @bp.route("/subscriptions/new", methods=("GET", "POST"))
 def new_subscription():
     if request.method == "POST":
@@ -272,6 +296,7 @@ def new_subscription():
     return show_subscription_form(values, {})
 
 
+# Изменяем параметры подписки и подходящие будущие платежи в одной транзакции.
 @bp.route("/subscriptions/<int:identifier>/edit", methods=("GET", "POST"))
 def change_subscription(identifier):
     subscription = subscription_record(identifier)
@@ -295,6 +320,7 @@ def change_subscription(identifier):
     return show_subscription_form(values, {}, subscription)
 
 
+# Запрос переводит подписку на паузу или возобновляет её расписание.
 @bp.post("/subscriptions/<int:identifier>/activity")
 def change_activity(identifier):
     action = request.form.get("activity")
@@ -309,6 +335,7 @@ def change_activity(identifier):
     return redirect(url_for(".subscriptions"), code=303)
 
 
+# Страница подтверждения отделена от удаления. SQLite удаляет связанные платежи каскадно.
 @bp.route("/subscriptions/<int:identifier>/delete", methods=("GET", "POST"))
 def delete_subscription(identifier):
     subscription = subscription_record(identifier)
@@ -327,6 +354,7 @@ def delete_subscription(identifier):
     )
 
 
+# Выбираем ближайшие, просроченные или помесячные записи и группируем их по плановой дате.
 @bp.get("/calendar")
 def calendar():
     filters = calendar_filters(request.args, g.today)
@@ -355,6 +383,7 @@ def calendar():
     )
 
 
+# Форма фиксирует оплату с отдельной фактической датой и сохраняет фильтры календаря.
 @bp.route("/payments/<int:identifier>/pay", methods=("GET", "POST"))
 def pay(identifier):
     filters = calendar_filters(request.args if request.method == "GET" else request.form, g.today)
@@ -391,6 +420,7 @@ def pay(identifier):
     ), 422 if error else 200
 
 
+# Пропуск закрывает ожидаемый платёж без даты оплаты.
 @bp.post("/payments/<int:identifier>/skip")
 def skip(identifier):
     db = get_db()
@@ -403,6 +433,7 @@ def skip(identifier):
     return redirect(calendar_link(calendar_filters(request.form, g.today)), code=303)
 
 
+# Отчёт по выбранному месяцу объединяет оплаченные платежи, общий итог, историю и категории.
 @bp.get("/expenses")
 def expenses():
     month = selected_month(request.args.get("month"), g.today)

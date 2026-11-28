@@ -1,3 +1,4 @@
+{# Форма отметки оплаты с фактической датой и возвратом в календарь. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import icon, csrf, category_icon, demo_label, calendar_fields with context %}
 
@@ -7,6 +8,7 @@
   <form class="panel data-form narrow-form" method="post" novalidate>
     {{ csrf() }}
     {{ calendar_fields(filters) }}
+    {# Плановая информация помогает сверить подписку и сумму перед записью оплаты. -#}
     <div class="payment-preview">
       {{ category_icon(payment.category) }}
       <div class="service-copy">
@@ -15,6 +17,7 @@
       </div>
       <strong class="row-amount">{{ payment.amount_cents | money }}</strong>
     </div>
+    {# Фактическая дата из этого поля определяет месяц расходов. -#}
     <div class="field">
       <label for="paid-on">Фактическая дата оплаты <span aria-hidden="true">*</span></label>
       <input type="date" id="paid-on" name="paid_on" value="{{ value }}" max="{{ today.isoformat() }}" required aria-describedby="paid-hint{% if error %} paid-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>

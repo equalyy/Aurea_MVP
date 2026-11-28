@@ -1,3 +1,6 @@
+# Проверки данных, из которых строятся графики.
+# Фиксированная история SQLite позволяет сравнить месяцы, суммы и доли независимо от даты запуска.
+
 import unittest
 from datetime import date
 from pathlib import Path
@@ -10,6 +13,7 @@ from aurea.domain import store_subscription
 
 
 class AnalyticsTests(unittest.TestCase):
+    # Каждый тест получает новую временную базу и подключение в контексте Flask.
     def setUp(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -19,6 +23,7 @@ class AnalyticsTests(unittest.TestCase):
         self.addCleanup(context.pop)
         self.db = get_db()
 
+    # Записываем минимальную подписку с нужной периодичностью для контролируемых данных.
     def subscription(self, period):
         return store_subscription(self.db, {
             "name": period,
@@ -29,6 +34,7 @@ class AnalyticsTests(unittest.TestCase):
             "active": True,
         })
 
+    # Заполняем только те платежи, которые нужны для проверки выбранного сценария.
     def payment(self, subscription, scheduled, amount, status="pending", paid_on=None):
         self.db.execute(
             """
@@ -38,6 +44,7 @@ class AnalyticsTests(unittest.TestCase):
             (subscription, scheduled, amount, status, paid_on),
         )
 
+    # История учитывает фактический месяц оплаты, даже если платёж был запланирован раньше.
     def test_history_covers_twelve_months_and_uses_actual_date(self):
         monthly = self.subscription("month")
         self.payment(monthly, "2026-08-01", 75050, "paid", "2026-11-01")
@@ -51,6 +58,7 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual([point["amount"] for point in points], [0] * 11 + [75050])
         self.assertEqual(points[-1]["formatted"], "750,50\u00a0₽")
 
+    # В шестимесячное окно входят только ещё ожидаемые платежи с сегодняшнего дня.
     def test_forecast_excludes_overdue_and_settled_past_and_future(self):
         monthly = self.subscription("month")
         yearly = self.subscription("year")
@@ -68,6 +76,7 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual([point["total"] for point in points], [10000, 0, 0, 0, 96000, 15000])
         self.assertEqual((points[4]["monthly"], points[4]["yearly"]), (0, 96000))
 
+    # Мелкие категории сворачиваются в остаток, а итоговая сумма сохраняется.
     def test_category_shares_and_grouping(self):
         rows = [{"category": f"Категория {number}", "amount_cents": 10000} for number in range(8)]
         rows.append({"category": "Категория 1", "amount_cents": 10000})

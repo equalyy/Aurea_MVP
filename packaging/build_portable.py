@@ -1,3 +1,6 @@
+# Сборщик автономных архивов Windows, macOS и Linux.
+# Он скачивает проверяемый дистрибутив Python, добавляет зависимости целевой платформы и копирует Aurea с примерами.
+
 """Build downloadable Aurea bundles with verified, relocatable Python runtimes."""
 
 import argparse
@@ -12,11 +15,12 @@ import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
+# Фиксированные версия и релиз CPython позволяют пересобрать архив с тем же интерпретатором.
 PROJECT = Path(__file__).resolve().parents[1]
 PYTHON_RELEASE = "20261124"
 PYTHON_VERSION = "3.12.16"
 RUNTIME_ORIGIN = f"https://github.com/astral-sh/python-build-standalone/releases/download/{PYTHON_RELEASE}"
-# Checksums from the SHA256SUMS asset of that release.
+# Контрольные суммы взяты из файла SHA256SUMS указанного релиза.
 TARGETS = {
     "Windows-x64": (
         "x86_64-pc-windows-msvc", "win_amd64",
@@ -43,6 +47,7 @@ TARGETS = {
         "518e24b37e356775d82d5609cd9d48e27e211381a39ae416381ba696bf76c25c",
     ),
 }
+# Эти короткие сценарии записываются внутрь платформенных архивов и вызывают Python из папки runtime.
 WINDOWS_LAUNCHER = (
     "@echo off\n"
     'start "Aurea" "%~dp0runtime\\pythonw.exe" -E -s -B "%~dp0launcher.py"\n'
@@ -59,11 +64,12 @@ exec "$root/runtime/bin/python3" -E -s -B "$root/launcher.py"
 """
 
 
+# Уже скачанный архив повторно используется после проверки. Новая загрузка сначала хранится во временном файле.
 def download_runtime(target, expected_hash, cache):
     name = f"cpython-{PYTHON_VERSION}+{PYTHON_RELEASE}-{target}-install_only_stripped.tar.gz"
     archive = cache / name
     if not archive.exists():
-        # Validate the hash before making the archive available to another build.
+        # Публикуем архив в кеше только после сверки контрольной суммы.
         with tempfile.NamedTemporaryFile(dir=cache, delete=False) as temporary:
             temporary_path = Path(temporary.name)
             try:
@@ -83,6 +89,7 @@ def download_runtime(target, expected_hash, cache):
     return archive
 
 
+# Останавливаем сборку, если контрольная сумма архива отличается от опубликованной.
 def verify_sha256(path, expected):
     with path.open("rb") as source:
         actual = hashlib.file_digest(source, "sha256").hexdigest()
@@ -90,6 +97,7 @@ def verify_sha256(path, expected):
         raise SystemExit(f"Checksum mismatch: {path}")
 
 
+# pip выбирает бинарные пакеты под целевую ОС и CPython 3.12, даже если сборка выполняется на другой системе.
 def install_packages(runtime, platform, windows):
     site_packages = runtime / ("Lib/site-packages" if windows else "lib/python3.12/site-packages")
     command = [
@@ -103,6 +111,7 @@ def install_packages(runtime, platform, windows):
     subprocess.run(command, cwd=PROJECT, check=True)
 
 
+# Переносим исходники, шаблоны, локальные ресурсы и учебные файлы в готовый пакет.
 def copy_application(destination):
     shutil.copy2(PROJECT / "launcher.py", destination)
     shutil.copytree(PROJECT / "aurea", destination / "aurea", ignore=shutil.ignore_patterns("__pycache__"))
@@ -115,6 +124,7 @@ def copy_application(destination):
     )
 
 
+# Finder использует Info.plist для запуска файла в Contents/MacOS. Исходники и Python попадают в Resources.
 def macos_layout(bundle):
     content = bundle / "Contents"
     executable = content / "MacOS" / "Aurea"
@@ -134,6 +144,7 @@ def macos_layout(bundle):
     return content / "Resources"
 
 
+# Для Windows формируем ZIP. TAR.GZ сохраняет исполняемые права и ссылки файлов macOS и Linux.
 def write_archive(bundle, destination, windows):
     if windows:
         with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=5) as archive:
@@ -144,6 +155,7 @@ def write_archive(bundle, destination, windows):
             archive.add(bundle, arcname=bundle.name)
 
 
+# Для одной платформы подготавливаем структуру во временном каталоге, затем записываем финальный архив.
 def build(target, cache, output):
     runtime_target, platform, checksum = TARGETS[target]
     windows = target.startswith("Windows")
@@ -172,6 +184,7 @@ def build(target, cache, output):
     print(f"Built {destination}", flush=True)
 
 
+# Ключи командной строки выбирают платформы, место выдачи и кеш скачанного Python.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("targets", nargs="*", choices=tuple(TARGETS))

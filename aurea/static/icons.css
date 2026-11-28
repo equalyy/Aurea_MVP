@@ -1,4 +1,4 @@
-/* Phosphor Icons regular, subset. See fonts/Phosphor-MIT.txt. */
+/* Подмножество иконок Phosphor Icons обычной толщины. Лицензия находится в fonts/Phosphor-MIT.txt. */
 @font-face {
   font-family: Phosphor;
   src: url("fonts/phosphor.woff") format("woff");
@@ -7,6 +7,7 @@
 
 .ph { font-family: Phosphor; font-style: normal; font-weight: normal; line-height: 1; }
 
+/* Классы ph-* связывают имена иконок в шаблонах с символами локального шрифта. */
 .ph-arrow-left::before { content: "\e058"; }
 .ph-arrow-right::before { content: "\e06c"; }
 .ph-arrow-up-right::before { content: "\e092"; }

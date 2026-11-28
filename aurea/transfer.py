@@ -1,3 +1,6 @@
+# Чтение, проверка, запись и перенос данных в CSV и JSON.
+# Логика работает со стабильными ключами подписок и сохраняет весь импорт одной транзакцией.
+
 import csv
 import io
 import json
@@ -8,6 +11,7 @@ from decimal import Decimal
 from .db import transaction
 from .domain import generate_schedule, parse_date, parse_money, plan_dates, shift_months, store_subscription
 
+# Форматы используют общий лимит файла, фиксированную версию JSON и набор разрешённых полей.
 UPLOAD_LIMIT = 16 * 1024 * 1024
 VERSION = 1
 ACTIVITY_FILTERS = {"all": "Все подписки", "active": "Активные подписки", "paused": "Подписки на паузе"}
@@ -20,12 +24,14 @@ PAYMENT_FIELDS = ("amount_cents", "paid_on", "status")
 FORMULA_PREFIXES = ("=", "+", "-", "@", "＝", "＋", "－", "＠")
 
 
+# Обработчик страницы получает список сообщений, который можно показать рядом с формой.
 class ImportFailure(ValueError):
     def __init__(self, issues):
         self.issues = issues
         super().__init__(issues[0])
 
 
+# После проверки храним данные отдельно от их номера строки или позиции в JSON.
 @dataclass(frozen=True)
 class Record:
     location: str
@@ -33,23 +39,28 @@ class Record:
     details: dict
 
 
+# Определяем текст, который табличный редактор может принять за формулу, и префикс, который нужно сохранить при переносе.
 def formula_risk(value):
     return value.startswith(("'", "\t", "\r", "\n")) or value.lstrip().startswith(FORMULA_PREFIXES)
 
 
+# Добавляем защитный апостроф к потенциальной формуле или к исходному апострофу.
 def escape_csv_text(value):
     return "'" + value if formula_risk(value) else value
 
 
+# При импорте снимаем только предусмотренный форматом защитный префикс.
 def unescape_csv_text(value):
     return value[1:] if value.startswith("'") and formula_risk(value[1:]) else value
 
 
+# В файлах суммы записываются в рублях с точкой и двумя знаками, удобными для обратного разбора.
 def amount_string(cents):
     rubles, pennies = divmod(cents, 100)
     return f"{rubles}.{pennies:02d}"
 
 
+# Собираем выбранные подписки и всю их историю. Платёж ссылается на стабильный ключ вместо внутреннего ID.
 def export_records(db, activity):
     rows = db.execute(
         """
@@ -83,6 +94,7 @@ def export_records(db, activity):
     return {"version": VERSION, "subscriptions": list(subscriptions.values()), "payments": payments}
 
 
+# JSON хранит два массива, а CSV хранит оба типа записей в одной таблице с BOM для UTF-8.
 def encode_records(records, file_format):
     if file_format == "json":
         return (json.dumps(records, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
@@ -104,6 +116,7 @@ def encode_records(records, file_format):
     return buffer.getvalue().encode("utf-8-sig")
 
 
+# Проверяем заголовки и ширину строк. Запоминаем номер, чтобы точно указать место ошибки.
 def csv_rows(content):
     first_line = content.split("\n", 1)[0]
     reader = csv.reader(io.StringIO(content, newline=""), delimiter=";" if ";" in first_line else ",", strict=True)
@@ -133,6 +146,7 @@ def csv_rows(content):
         raise ImportFailure([f"{location}. Проверьте разделители, кавычки и длину строки CSV."]) from error
 
 
+# Проверяем версию и структуру документа. Decimal сохраняет десятичную точность чисел при чтении.
 def json_rows(content):
     try:
         data = json.loads(content, parse_float=Decimal)
@@ -153,6 +167,7 @@ def json_rows(content):
             yield f"{label} №{index}", kind, row
 
 
+# Обязательный текст очищается от внешних пробелов и проверяется по допустимой длине.
 def text_field(value, label, maximum):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"Укажите {label}.")
@@ -161,6 +176,7 @@ def text_field(value, label, maximum):
     return value.strip()
 
 
+# Приводим допустимые флаги CSV и JSON к одному логическому значению.
 def bool_field(value, name):
     if isinstance(value, str):
         value = value.casefold()
@@ -171,6 +187,7 @@ def bool_field(value, name):
     raise ValueError(f"В поле {name} укажите 1 или 0, true или false.")
 
 
+# Проверяем ISO-дату и указываем в сообщении, к какому полю относится ошибка.
 def iso_field(value, label, optional=False):
     if optional and value in (None, ""):
         return None
@@ -180,6 +197,7 @@ def iso_field(value, label, optional=False):
         raise ValueError(f"{label}. {error}") from error
 
 
+# Приводим поля подписки из файла к тому представлению, которое принимает база.
 def subscription_fields(row):
     period = row.get("period")
     if period not in ("month", "year"):
@@ -197,6 +215,7 @@ def subscription_fields(row):
     }
 
 
+# Проверяем статус и требуем фактическую дату только для оплаты. Она должна быть не позже сегодня.
 def payment_fields(row, today):
     status = row.get("status")
     if status not in ("pending", "paid", "skipped"):
@@ -212,6 +231,7 @@ def payment_fields(row, today):
     }
 
 
+# Читаем оба формата через общее представление. Повторы и ошибки в самом файле выявляются до записи в SQLite.
 def decode_records(content, file_format, today):
     try:
         decoded = content.decode("utf-8-sig")
@@ -250,6 +270,7 @@ def decode_records(content, file_format, today):
     return subscriptions, payments.values()
 
 
+# Плановая дата должна соответствовать периодичности подписки. У подписки на паузе нет будущих ожидаемых платежей.
 def check_payment(payment, subscription, today):
     scheduled = parse_date(payment.details["scheduled_on"])
     first = parse_date(subscription["first_charge_on"])
@@ -259,6 +280,8 @@ def check_payment(payment, subscription, today):
         raise ImportFailure([f"{payment.location}. У подписки на паузе не может быть будущего ожидаемого платежа."])
 
 
+# Сначала сопоставляем подписки, затем добавляем их платежи и достраиваем расписание.
+# Совпадающие записи пропускаются. При конфликте транзакция откатывает всё, что успело добавиться.
 def import_records(db, subscriptions, payments, today):
     created_subscriptions = created_payments = 0
     inserted = []
@@ -287,6 +310,7 @@ def import_records(db, subscriptions, payments, today):
                     raise ImportFailure([f"{record.location}. Подписка с этим ключом уже есть и отличается от файла."])
                 resolved[key] = found
 
+        # Платёж может ссылаться на подписку из текущего файла или уже существующую в базе.
         for record in payments:
             subscription = resolved.get(record.key) or existing.get(record.key)
             if subscription is None:
@@ -308,6 +332,7 @@ def import_records(db, subscriptions, payments, today):
             )
             created_payments += 1
 
+        # Сначала записываем импортированную историю, чтобы генератор заполнил лишь отсутствующие даты графика.
         horizon = shift_months(today, 12)
         for subscription in inserted:
             if subscription["active"]:

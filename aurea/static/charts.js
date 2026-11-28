@@ -1,13 +1,19 @@
+// Отрисовка трёх графиков Aurea через локальную библиотеку Chart.js.
+// Шаблон поставляет JSON с рассчитанными на сервере значениями и точными денежными подписями.
+
 (() => {
+  // Если библиотека не загрузилась, остаются таблицы и список категорий из HTML.
   const Chart = window.Chart;
   if (!Chart) return;
 
+  // Цвета совпадают с CSS, а анимация учитывает системную настройку снижения движения.
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const gold = "#edc77c";
   const blue = "#8aa6c5";
   const categoryColors = [gold, blue, "#83b394", "#ba8aaf", "#d99975", "#a9a1d0", "#947d62"];
   const axisMoney = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 
+  // Общие параметры подгоняют график под контейнер и сохраняют единое оформление.
   const base = {
     responsive: true,
     maintainAspectRatio: false,
@@ -16,6 +22,7 @@
     font: { family: "Manrope, system-ui, sans-serif", size: 11, weight: 650 },
   };
 
+  // Поведение графиков по месяцам общее. Наведение показывает сумму, нажатие открывает нужный месяц.
   function monthOptions(points, label, stacked = false) {
     return {
       ...base,
@@ -45,6 +52,7 @@
       },
       plugins: {
         legend: { display: false },
+        // Точные подписи берём из данных сервера, включая форматирование копеек.
         tooltip: {
           backgroundColor: "#26231d",
           borderColor: "#5a482e",
@@ -61,6 +69,7 @@
     };
   }
 
+  // Линия показывает фактические оплаты. Изначально видны шесть последних месяцев.
   function history(widget, canvas, allPoints) {
     const visible = allPoints.slice(-6);
     const dataset = {
@@ -87,6 +96,7 @@
       data: { labels: visible.map(point => point.short), datasets: [dataset] },
       options: monthOptions(visible, item => visible[item.dataIndex].formatted),
     });
+    // Переключатель берёт нужный конец загруженной истории и обновляет график без запроса к серверу.
     const controls = widget.querySelector(".chart-period");
     controls.hidden = false;
     for (const button of controls.querySelectorAll("button")) {
@@ -103,6 +113,7 @@
     }
   }
 
+  // Две серии образуют общий столбец месяца. Суммы месячных и годовых платежей можно показывать отдельно.
   function forecast(widget, canvas, points) {
     const kinds = [
       { field: "monthly", formatted: "month_formatted", label: "Месячные", color: gold },
@@ -126,6 +137,7 @@
         return `${kind.label}: ${points[item.dataIndex][kind.formatted]}`;
       }, true),
     });
+    // Легенда управляет видимостью серий и сообщает о состоянии через aria-pressed.
     const controls = widget.querySelector(".chart-series");
     controls.hidden = false;
     for (const button of controls.querySelectorAll("button")) {
@@ -139,6 +151,7 @@
     }
   }
 
+  // Кольцо отображает состав расходов, а легенда с суммами даёт те же действия с клавиатуры.
   function categories(widget, canvas, points) {
     let selected = -1;
     const center = widget.querySelector(".category-center");
@@ -184,6 +197,7 @@
       },
     });
 
+    // Повторное нажатие снимает выделение. В центре снова показывается сумма всех категорий.
     function select(index) {
       selected = selected === index ? -1 : index;
       label.textContent = points[selected]?.label ?? "Всего";
@@ -198,6 +212,8 @@
     });
   }
 
+  // Тип графика определяется атрибутом data-chart.
+  // Таблица сворачивается только после успешного создания графика.
   const mounts = { history, forecast, categories };
   for (const widget of document.querySelectorAll("[data-chart]")) {
     const host = widget.querySelector(".category-visual, .canvas-box");

@@ -1,3 +1,4 @@
+{# Каталог подписок с фильтрами активности и действиями на карточке. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import icon, csrf, category_icon, demo_label, empty with context %}
 
@@ -6,6 +7,7 @@
 {% endblock %}
 
 {% block content %}
+  {# Числа во вкладках показывают размер каждой группы подписок. -#}
   <nav class="tabs" aria-label="Фильтр подписок">
     {% for value, label, count in (('all', 'Все', counts[0]), ('active', 'Активные', counts[1]), ('paused', 'На паузе', counts[2])) %}
       <a href="{{ url_for('tracker.subscriptions', activity=value) }}" class="tab {{ 'tab-active' if filter_by == value }}"{% if filter_by == value %} aria-current="page"{% endif %}>{{ label }}<span class="tab-count">{{ count }}</span></a>
@@ -14,6 +16,7 @@
 
   {% if rows %}
     <div class="subscription-grid">
+      {# Карточка показывает период, цену и текущее состояние одной подписки. -#}
       {% for row in rows %}
       <article class="panel subscription-card">
         <div class="subscription-top">
@@ -35,6 +38,7 @@
           <a class="button button-neutral button-small" href="{{ url_for('tracker.change_subscription', identifier=row.id) }}" aria-label="Изменить подписку {{ row.name }}">
             {{ icon('pencil-simple') }}<span>Изменить</span>
           </a>
+          {# POST с токеном CSRF ставит на паузу или возобновляет подписку. -#}
           <form method="post" action="{{ url_for('tracker.change_activity', identifier=row.id) }}">
             {{ csrf() }}
             <button class="button button-quiet button-small" type="submit" name="activity" value="{{ 'pause' if row.active else 'resume' }}" aria-label="{{ 'Приостановить' if row.active else 'Возобновить' }} подписку {{ row.name }}">

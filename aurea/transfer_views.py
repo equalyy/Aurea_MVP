@@ -1,3 +1,6 @@
+# HTTP-маршруты раздела «Данные».
+# Здесь обрабатываются файлы и ответы браузеру. Правила чтения и записи находятся в transfer.py.
+
 from pathlib import Path
 
 from flask import Blueprint, Response, abort, current_app, flash, g, redirect, render_template, request, send_from_directory, url_for
@@ -14,6 +17,7 @@ from .transfer import (
 )
 from .views import open_tracker
 
+# Все адреса раздела начинаются с /data и используют общую подготовку даты и расписания.
 bp = Blueprint("transfer", __name__, url_prefix="/data")
 bp.before_request(open_tracker)
 FORMATS = {"csv": "text/csv", "json": "application/json"}
@@ -21,6 +25,7 @@ EXAMPLES = {"demo.csv", "demo.json", "subscriptions-template.csv"}
 EXAMPLES_DIR = Path(__file__).resolve().parents[1] / "examples"
 
 
+# Общий шаблон отображает ошибки импорта и кнопку закрытия при переносном запуске.
 def show_transfer(errors=None, status=200):
     return render_template(
         "data.html", title="Данные", section="data", errors=errors or [],
@@ -28,11 +33,13 @@ def show_transfer(errors=None, status=200):
     ), status
 
 
+# Главная страница раздела показывает формы импорта и экспорта.
 @bp.get("")
 def index():
     return show_transfer()
 
 
+# Проверяем наличие, расширение и размер файла, затем передаём содержимое на разбор.
 @bp.post("/import")
 def upload():
     uploaded = request.files.get("file")
@@ -50,6 +57,7 @@ def upload():
     except ImportFailure as error:
         return show_transfer(error.issues, status=422)
 
+    # В результате различаем добавленные записи и успешную повторную загрузку тех же данных.
     if added_subscriptions or added_payments:
         flash(f"Импорт завершён. Добавлено подписок: {added_subscriptions}. Платежей из файла: {added_payments}.", "success")
     else:
@@ -57,6 +65,7 @@ def upload():
     return redirect(url_for(".index"), code=303)
 
 
+# Разрешённые формат и фильтр передаются в экспорт, результат скачивается как вложение.
 @bp.get("/export")
 def download():
     file_format = request.args.get("format", "csv")
@@ -74,6 +83,7 @@ def download():
     )
 
 
+# По этому адресу доступны только конкретные учебные файлы из каталога examples.
 @bp.get("/examples/<name>")
 def example(name):
     if name not in EXAMPLES:

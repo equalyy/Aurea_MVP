@@ -1,3 +1,6 @@
+# Сквозные проверки учёта подписок через тестовый клиент Flask.
+# Тесты используют временный SQLite и отправляют формы с теми же токенами, что и браузер.
+
 import re
 import sqlite3
 import unittest
@@ -12,6 +15,7 @@ from aurea.domain import money, shift_months
 
 
 class TrackerTests(unittest.TestCase):
+    # Дата тестов фиксирована и может меняться внутри сценария, например для проверки нового месяца.
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -26,11 +30,13 @@ class TrackerTests(unittest.TestCase):
         self.app = create_app(self.config)
         self.client = self.app.test_client()
 
+    # Подключение для утверждений читает сохранённые данные независимо от HTTP-ответа.
     def query(self, sql, params=()):
         with sqlite3.connect(self.db_path) as db:
             db.row_factory = sqlite3.Row
             return db.execute(sql, params).fetchall()
 
+    # Извлекаем настоящий токен из формы, чтобы проверка CSRF работала и в тестах.
     def token(self, path):
         page = self.client.get(path)
         self.assertEqual(page.status_code, 200)
@@ -38,9 +44,11 @@ class TrackerTests(unittest.TestCase):
         self.assertIsNotNone(token)
         return token[1]
 
+    # Отправка может использовать токен с другой страницы, где находится соответствующая кнопка.
     def post(self, action, fields, token_from=None):
         return self.client.post(action, data={"csrf_token": self.token(token_from or action), **fields})
 
+    # Вспомогательная форма создаёт типовую подписку с нужными конкретному тесту параметрами.
     def subscription(self, **overrides):
         fields = {
             "name": "Проверочная подписка", "category": "Учёт", "amount": "500",
@@ -50,15 +58,18 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(response.status_code, 303)
         return self.query("SELECT MAX(id) FROM subscriptions")[0][0]
 
+    # Платежи индексируются по плановой дате, чтобы удобно проверять расписание.
     def payments(self, identifier):
         rows = self.query(
             "SELECT * FROM payments WHERE subscription_id = ? ORDER BY scheduled_on", (identifier,)
         )
         return {row["scheduled_on"]: row for row in rows}
 
+    # Оплата проверяется через обычный маршрут с указанием фактической даты.
     def pay(self, payment, paid_on):
         return self.post(f"/payments/{payment['id']}/pay", {"paid_on": paid_on})
 
+    # Форма пропуска берётся из помесячного календаря нужного платежа.
     def skip(self, payment):
         return self.post(
             f"/payments/{payment['id']}/skip",
@@ -66,6 +77,7 @@ class TrackerTests(unittest.TestCase):
             token_from=f"/calendar?view=month&month={payment['scheduled_on'][:7]}",
         )
 
+    # Повторные чтения сохраняют тот же график, а новый месяц достраивает горизонт.
     def test_subscriptions_and_rolling_horizon_are_idempotent(self):
         identifier = self.subscription()
         original = self.payments(identifier)
@@ -83,6 +95,7 @@ class TrackerTests(unittest.TestCase):
         self.assertIn("2027-04-30", extended)
         self.assertEqual({key: extended[key] for key in original}, original)
 
+    # Два клиента одновременно открывают приложение и проверяют отсутствие дублей.
     def test_schedule_unique_even_with_simultaneous_reads(self):
         identifier = self.subscription()
         self.today = date(2026, 4, 30)
@@ -105,6 +118,7 @@ class TrackerTests(unittest.TestCase):
                 (identifier, "2027-04-30", 500_00),
             )
 
+    # Нагрузка рассчитывается отдельно от факта оплаты и учитывает только активные подписки.
     def test_load_and_paid_total_are_distinct(self):
         self.subscription(name="Месячная", amount="500")
         self.subscription(name="Годовая", amount="1200", period="year")
@@ -113,6 +127,7 @@ class TrackerTests(unittest.TestCase):
         self.assertIn(f'<p class="hero-amount">{money(600_00)}</p>', overview)
         self.assertIn(f'<strong class="metric-value">{money(0)}</strong>', overview)
 
+    # Списания на сегодня ещё не просрочены. Отмеченная оплата исчезает из просрочек.
     def test_overdue_is_strictly_before_today_and_paid_leaves_the_list(self):
         identifier = self.subscription(name="История", first_charge_on="2026-02-28", period="year")
         self.subscription(name="Списание сегодня", first_charge_on=self.today.isoformat())
@@ -125,6 +140,7 @@ class TrackerTests(unittest.TestCase):
         self.assertIn("Просроченных платежей нет", updated)
         self.assertNotIn("История", updated)
 
+    # Фактические оплаты первого и последнего дня месяца входят в его отчёт.
     def test_expenses_follow_actual_date_and_include_month_boundaries(self):
         identifier = self.subscription(amount="500,01")
         records = self.payments(identifier)
@@ -139,6 +155,7 @@ class TrackerTests(unittest.TestCase):
         chart = self.client.get("/").get_data(as_text=True)
         self.assertIn(f"Февраль 2026: {money(1000_02)}", chart)
 
+    # Новая цена влияет только на будущие ожидаемые списания.
     def test_amount_edit_preserves_past_today_and_settled_payments(self):
         identifier = self.subscription()
         original = self.payments(identifier)
@@ -158,6 +175,7 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(updated["2026-05-31"]["status"], "paid")
         self.assertEqual(updated["2026-06-30"]["status"], "skipped")
 
+    # Пауза убирает будущие ожидаемые записи и сохраняет закрытые. Пропущенный период не восстанавливается.
     def test_pause_prunes_only_future_pending_and_resume_skips_elapsed_pause(self):
         identifier = self.subscription()
         original = self.payments(identifier)
@@ -179,6 +197,7 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(updated["2026-05-31"]["status"], "paid")
         self.assertEqual(updated["2026-06-30"]["status"], "skipped")
 
+    # У изначально неактивной подписки план начинается не раньше возобновления.
     def test_initial_pause_does_not_generate_earlier_payments(self):
         identifier = self.subscription(active="")
         self.assertEqual(self.payments(identifier), {})
@@ -186,6 +205,7 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(self.post(endpoint, {"activity": "resume"}, "/subscriptions").status_code, 303)
         self.assertEqual(next(iter(self.payments(identifier))), self.today.isoformat())
 
+    # Вторая форма не перезаписывает уже сохранённый результат по тому же платежу.
     def test_settlement_conflict_preserves_first_status(self):
         identifier = self.subscription()
         target = self.payments(identifier)["2026-03-31"]
@@ -203,6 +223,7 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(row["status"], "skipped")
         self.assertIsNone(row["paid_on"])
 
+    # Неверные даты, суммы и токены отклоняются без частичной записи.
     def test_invalid_fields_and_csrf_leave_records_unchanged(self):
         identifier = self.subscription(name="Корректная запись")
         original = self.payments(identifier)
@@ -224,6 +245,7 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual([tuple(row) for row in subscriptions], [("Корректная запись", 1, 500_00)])
         self.assertEqual(self.payments(identifier), original)
 
+    # Шаблон выводит введённое название как текст, а SQLite сохраняет его исходное значение.
     def test_user_text_is_escaped_and_kept_as_data(self):
         raw = "<script>alert('a')</script>"
         self.subscription(name=raw, category="Кино ' Абонемент")
@@ -232,6 +254,7 @@ class TrackerTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", rendered)
         self.assertEqual(self.query("SELECT name FROM subscriptions")[0][0], raw)
 
+    # Подтверждение удаляет только выбранную подписку и её платежи.
     def test_deletion_requires_confirmation_and_removes_linked_records(self):
         identifier = self.subscription()
         endpoint = f"/subscriptions/{identifier}/delete"
@@ -244,6 +267,7 @@ class TrackerTests(unittest.TestCase):
         self.assertEqual(self.query("SELECT id FROM subscriptions"), [])
         self.assertGreater(self.subscription(), identifier)
 
+    # Новый экземпляр Flask читает те же подписки, статусы и итог из локальной базы.
     def test_restart_preserves_subscriptions_payment_statuses_and_totals(self):
         identifier = self.subscription(name="После перезапуска")
         target = self.payments(identifier)["2026-03-31"]
@@ -256,6 +280,7 @@ class TrackerTests(unittest.TestCase):
         )
         self.assertEqual(self.payments(identifier)["2026-03-31"]["status"], "paid")
 
+    # Учебный набор добавляется один раз и сохраняет пользовательские записи.
     def test_demo_command_is_non_destructive_and_idempotent(self):
         self.subscription(name="Моя подписка", active="")
         runner = self.app.test_cli_runner()

@@ -1,3 +1,4 @@
+{# Отчёт по расходам с выбором месяца, историей, категориями и списком оплат. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import icon, category_icon, demo_label, empty, month_picker, chart_scripts, chart_history, chart_categories with context %}
 
@@ -8,6 +9,7 @@
 {% block content %}
   {{ month_picker('tracker.expenses', month) }}
 
+  {# Слева итог выбранного месяца, справа история фактических оплат. -#}
   <div class="expenses-overview">
     <section class="panel expense-total" aria-labelledby="expense-total-title">
       <span class="metric-icon tone-amber">{{ icon('wallet') }}</span>
@@ -23,6 +25,7 @@
     </section>
   </div>
 
+  {# Доли категорий берутся только из оплат за выбранный месяц. -#}
   {% if categories %}
   <section class="panel detail-panel category-panel" aria-labelledby="category-heading">
     <div class="panel-heading">
@@ -32,6 +35,7 @@
   </section>
   {% endif %}
 
+  {# Таблица сохраняет отдельно фактическую и плановую даты. -#}
   <section class="panel expense-records" aria-labelledby="payment-heading">
     <div class="panel-heading"><h2 id="payment-heading">Оплаченные платежи</h2></div>
     {% if rows %}

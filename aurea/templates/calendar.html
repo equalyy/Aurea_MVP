@@ -1,9 +1,11 @@
+{# Календарь ближайших, просроченных и помесячных платежей. -#}
 {% extends 'base.html' %}
 {% from 'components.html' import icon, csrf, category_icon, demo_label, empty, month_picker, calendar_fields with context %}
 
 {% block heading_detail %}<p class="page-description">Плановые списания, оплаты и пропуски.</p>{% endblock %}
 
 {% block content %}
+  {# Вкладки выбирают вид календаря. Помесячный вид открывает форму дополнительного фильтра. -#}
   <nav class="tabs" aria-label="Вид календаря">
     {% for value, label in (('upcoming', 'Ближайшие'), ('overdue', 'Просроченные'), ('month', 'По месяцам')) %}
       <a class="tab {{ 'tab-active' if filters.view == value }}" href="{{ url_for('tracker.calendar', view=value, month=month.current if value == 'month' else none) }}"{% if filters.view == value %} aria-current="page"{% endif %}>
@@ -25,6 +27,7 @@
       <table class="records-table calendar-table">
         <caption class="sr-only">Платежи по плановым датам</caption>
         <thead><tr><th scope="col">Подписка</th><th scope="col">Сумма</th><th scope="col">Статус</th><th scope="col">Действия</th></tr></thead>
+        {# Таблица группирует платежи по плановой дате, а действия доступны для ожидаемых записей. -#}
         {% for scheduled, weekday, rows in groups %}
         <tbody>
           <tr class="date-row">
@@ -71,6 +74,7 @@
         {% endfor %}
       </table>
     </div>
+  {# Причина пустого списка зависит от выбранного вида календаря. -#}
   {% else %}
     <section class="panel standalone-empty">
       {% if filters.view == 'overdue' %}

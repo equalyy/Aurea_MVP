@@ -1,3 +1,6 @@
+/* Основное оформление Aurea. Здесь заданы локальные шрифты, компоненты и адаптивная раскладка. */
+
+/* Manrope разбит на наборы символов, которые браузер подгружает по unicode-range. */
 @font-face {
   font-family: Manrope;
   src: url("fonts/manrope-latin.woff2") format("woff2");
@@ -16,6 +19,7 @@
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 
+/* Цвета, радиус и шрифт темы. Переменные используются во всех разделах. */
 :root {
   color-scheme: dark;
   --background: #141413;
@@ -53,6 +57,7 @@ button, input, select { color: inherit; font: inherit; }
 button, summary { cursor: pointer; }
 button:disabled, .is-disabled { opacity: .4; cursor: default; }
 
+/* Видимый фокус и ссылка перехода к содержимому для навигации клавиатурой. */
 :focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
@@ -86,6 +91,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 .text-danger { color: var(--danger); }
 .muted { color: var(--muted); }
 
+/* Сетка приложения. На широком экране меню остаётся в боковой колонке. */
 .app-shell {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
@@ -192,6 +198,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
   padding: 34px clamp(24px, 3.05vw, 52px) 46px;
 }
 
+/* Заголовок раздела, учебный статус и основные действия. */
 .page-header {
   display: flex;
   min-height: 62px;
@@ -290,6 +297,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 
 .icon-button .ph { font-size: 19px; }
 
+/* Всплывающее меню уведомлений о сроках и предстоящих платежах. */
 .notice-menu { position: relative; }
 .notice-trigger { list-style: none; position: relative; }
 .notice-trigger::-webkit-details-marker { display: none; }
@@ -323,6 +331,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 .notice-popover a:hover { background: #2c261b; }
 .notice-popover strong { margin-left: auto; font-variant-numeric: tabular-nums; }
 
+/* Общие карточки с рамкой, которые используются на обзоре, в формах и отчётах. */
 .panel {
   min-width: 0;
   border: 1px solid var(--border);
@@ -330,6 +339,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
   background: var(--panel);
 }
 
+/* Баннер месячной нагрузки. Затемнение отделяет сумму от изображения. */
 .balance-hero {
   isolation: isolate;
   position: relative;
@@ -399,6 +409,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 
 .hero-caption { margin-top: 9px; color: #c8b99e; font-size: 13px; font-weight: 600; }
 
+/* Сетка основных показателей обзора. */
 .overview-metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -448,6 +459,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 .metric-body small { color: var(--muted); font-size: 11px; font-weight: 600; }
 .metric-arrow { position: absolute; top: 14px; right: 13px; color: #a49882; font-size: 15px; }
 
+/* Общие правила для соседних блоков графиков и сводок. */
 .overview-detail, .expenses-overview {
   display: grid;
   grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
@@ -488,6 +500,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 
 .text-link:hover { color: var(--gold-bright); text-decoration: underline; }
 
+/* Список ближайших платежей с суммой, категорией и ссылкой на действие. */
 .upcoming-list { list-style: none; padding: 9px 0 0; }
 .upcoming-list li + li { border-top: 1px solid var(--border); }
 .upcoming-item {
@@ -508,6 +521,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 .row-amount { white-space: nowrap; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .upcoming-item .row-amount, .payment-preview .row-amount { margin-left: auto; }
 
+/* Заглушки для разделов без записей. */
 .empty-state {
   display: grid;
   justify-items: center;
@@ -524,6 +538,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 .empty-state .button { margin-top: 17px; }
 .standalone-empty .empty-state { min-height: 270px; }
 
+/* Вкладки фильтра подписок и календаря. Активная вкладка выделяется цветом. */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -556,6 +571,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 .tab-count { min-width: 19px; padding: 0 5px; border-radius: 5px; background: #88807426; text-align: center; font-size: 10px; }
 .tab-count.tab-overdue { color: var(--danger); background: #5d353247; }
 
+/* Карточки подписок, цена, дата и действия со статусом. */
 .subscription-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 
 .subscription-card {
@@ -608,6 +624,7 @@ button:disabled, .is-disabled { opacity: .4; cursor: default; }
 .status-pending { border-color: #574428; color: var(--gold); background: #34291a; }
 .status-overdue { border-color: #653f3b; color: var(--danger); background: #3b2825; }
 
+/* Переключатели месяца и поля для фильтров календаря и расходов. */
 .date-filters { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 15px; }
 .month-stepper { display: inline-flex; align-items: center; gap: 9px; }
 .month-stepper .icon-button { min-height: 38px; width: 38px; }
@@ -631,6 +648,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
 .filter-note { display: flex; gap: 6px; align-items: center; margin: 0 0 12px; color: var(--muted); font-weight: 650; font-size: 12px; }
 .filter-note .ph { color: var(--gold); }
 
+/* Горизонтальная прокрутка удерживает широкие таблицы внутри панели на телефоне. */
 .table-scroll { overflow-x: auto; }
 .records-table { width: 100%; min-width: 560px; table-layout: auto; border-collapse: collapse; text-align: left; font-size: 13px; }
 .calendar-table { min-width: 730px; }
@@ -651,6 +669,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
 .payment-status { display: flex; flex-direction: column; gap: 3px; }
 .payment-status small, .no-action { color: var(--muted); }
 
+/* Пропорции сводки и истории расходов, таблица располагается в отдельном блоке. */
 .expenses-overview { grid-template-columns: minmax(210px, .65fr) minmax(0, 1.35fr); margin: 0 0 15px; }
 .expense-total { padding: 21px; }
 .expense-total h2 { margin-top: 13px; color: #d3cbbe; font-size: 14px; }
@@ -658,6 +677,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
 .expense-records { overflow: hidden; }
 .expense-records > .panel-heading { padding: 16px; border-bottom: 1px solid var(--border); }
 
+/* Формы подписок и платежей, ошибки полей, подтверждение удаления и сообщения. */
 .back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 7px; color: var(--gold); font-size: 12px; font-weight: 750; }
 .back-link:hover { color: var(--gold-bright); text-decoration: underline; }
 .data-form { width: min(100%, 720px); padding: clamp(16px, 3vw, 27px); }
@@ -701,6 +721,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
 .flash { display: flex; align-items: center; gap: 7px; padding: 10px 12px; margin-bottom: 15px; border: 1px solid #584425; border-radius: 9px; color: var(--gold); background: #2a2215; font-size: 13px; font-weight: 700; }
 .flash-success { border-color: #3b523d; color: var(--success); background: #242f22; }
 
+/* Сужаем боковое меню и уменьшаем число карточек в строке на средних экранах. */
 @media (max-width: 1190px) {
   .app-shell { grid-template-columns: 200px minmax(0, 1fr); }
   .workspace-inner { padding-inline: 26px; }
@@ -782,10 +803,12 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
   .delete-link { margin-left: 0; }
 }
 
+/* Отключаем переходы CSS, если пользователь выбрал меньше анимации. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
 
+/* Импорт, экспорт, ошибки загрузки и ссылки на учебные файлы. */
 .transfer-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -845,6 +868,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
   .nav-link { font-size: 10px; }
 }
 
+/* Элементы управления Chart.js, размеры canvas и таблицы с точными значениями. */
 .chart-widget { min-width: 0; margin-top: 12px; }
 .chart-period, .chart-series { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
 .chart-period[hidden], .chart-series[hidden], .canvas-box[hidden], .category-visual[hidden] { display: none; }
@@ -879,6 +903,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
 .chart-data a { color: var(--gold); }
 .chart-data a:hover { text-decoration: underline; }
 
+/* Прогноз списаний и сводка с итоговой суммой и самым дорогим месяцем. */
 .forecast-panel { margin-top: 15px; }
 .forecast-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(176px, 25%); gap: 20px; }
 .forecast-summary { display: grid; align-content: center; gap: 11px; margin-top: 12px; }
@@ -888,6 +913,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
 .forecast-summary a { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; }
 .forecast-summary a:hover { color: var(--gold); }
 
+/* Кольцевая диаграмма, подпись в центре и доступная с клавиатуры легенда. */
 .category-panel { margin-bottom: 15px; }
 .category-widget { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 23px; }
 .category-visual { position: relative; width: 220px; max-width: 100%; flex: 0 0 auto; }
@@ -926,6 +952,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: #a8655d;
 .category-share { color: var(--muted); font-size: 11px; text-align: right; }
 .category-legend strong { white-space: nowrap; }
 
+/* Цвета меток в легендах соответствуют цветам серий и секторов в charts.js. */
 .chart-swatch { width: 9px; height: 9px; display: inline-block; border-radius: 3px; background: var(--swatch); }
 .chart-gold, .category-color-0 { --swatch: #edc77c; }
 .chart-blue, .category-color-1 { --swatch: #8aa6c5; }

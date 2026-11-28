@@ -1,20 +1,29 @@
+{#
+  Библиотека повторно используемых макросов Jinja.
+  Формы, метки статусов, фильтры и графики используют общие элементы разметки.
+-#}
+{# Иконка выбирается по классу локального шрифта и скрывается от экранного диктора как декоративная. -#}
 {% macro icon(name, extra='') -%}
 <span class="ph ph-{{ name }} {{ extra }}" aria-hidden="true"></span>
 {%- endmacro %}
 
+{# Из Flask-WTF получаем скрытое поле, общее для изменяющих данных форм. -#}
 {% macro csrf() -%}
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 {%- endmacro %}
 
+{# Иконку и цвет категории берём из контекста. Для нового названия есть общее оформление. -#}
 {% macro category_icon(category) -%}
 {% set pictogram, tone = category_icons.get(category, ('stack-simple', 'amber')) %}
 <span class="service-icon tone-{{ tone }}">{{ icon(pictogram) }}</span>
 {%- endmacro %}
 
+{# Учебный признак приходит из базы и указывает на вымышленную запись. -#}
 {% macro demo_label(row) -%}
 {% if row.is_demo %}<span class="demo-label">Учебная запись</span>{% endif %}
 {%- endmacro %}
 
+{# Пустое состояние может показать дополнительное действие, переданное из шаблона. -#}
 {% macro empty(pictogram, heading, description) -%}
 <div class="empty-state">
   <span class="empty-icon">{{ icon(pictogram) }}</span>
@@ -24,16 +33,19 @@
 </div>
 {%- endmacro %}
 
+{# Идентификатор сообщения позволяет связать ошибку с полем формы. -#}
 {% macro field_error(field, errors) -%}
 {% if field in errors %}<span class="field-error" id="{{ field }}-error">{{ icon('warning-circle') }}{{ errors[field] }}</span>{% endif %}
 {%- endmacro %}
 
+{# Скрытые поля сохраняют вид календаря при отправке действия над платежом. -#}
 {% macro calendar_fields(filters) -%}
 <input type="hidden" name="view" value="{{ filters.view }}">
 <input type="hidden" name="month" value="{{ filters.month.isoformat()[:7] }}">
 <input type="hidden" name="status" value="{{ filters.status }}">
 {%- endmacro %}
 
+{# Общий выбор месяца. В календаре добавляется фильтр по статусу. -#}
 {% macro month_picker(endpoint, month, status='') -%}
 {% set calendar_mode = endpoint == 'tracker.calendar' %}
 <div class="date-filters">
@@ -68,11 +80,13 @@
 </div>
 {%- endmacro %}
 
+{# Оба сценария загружаются из локальной статики. Сначала подключается библиотека. -#}
 {% macro chart_scripts() -%}
 <script defer src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
 <script defer src="{{ url_for('static', filename='charts.js') }}"></script>
 {%- endmacro %}
 
+{# Передаём двенадцать месяцев в JSON, а в HTML оставляем таблицу с точными суммами и ссылками. -#}
 {% macro chart_history(history) -%}
   {% if history|selectattr('amount')|list %}
     <div class="chart-widget history-widget" data-chart="history">
@@ -104,6 +118,7 @@
   {% endif %}
 {%- endmacro %}
 
+{# Прогноз содержит отдельные серии для месячных и годовых списаний. -#}
 {% macro chart_forecast(forecast) -%}
 <div class="chart-widget" data-chart="forecast">
   <div class="chart-series" role="group" aria-label="Серии прогноза" hidden>
@@ -131,6 +146,7 @@
 </div>
 {%- endmacro %}
 
+{# Легенда видна сразу. JavaScript включает кнопки и рисует кольцо с выбранной суммой в центре. -#}
 {% macro chart_categories(categories, total) -%}
 <div class="chart-widget category-widget" data-chart="categories" data-total="{{ total | money }}">
   <div class="category-visual" hidden>
